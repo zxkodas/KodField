@@ -10,6 +10,10 @@ enum class AccountError(val message: String) {
     NotOwner("Only the company owner can do that."),
     InviteInvalid("That code doesn't work. It may be wrong, already used, or expired. Ask for a new one."),
     InvalidName("Names can't be empty."),
+    NameLooksLikeCode(
+        "That business name looks like an invite code. To join a team, pick \"I have a code\". " +
+            "To keep this name, tap Create again.",
+    ),
     Network("Can't reach the server. Check your connection and try again."),
     Unknown("Something went wrong. Try again."),
     ;

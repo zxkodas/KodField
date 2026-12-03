@@ -51,6 +51,14 @@ class ValidationTest {
     }
 
     @Test
+    fun businessNamesThatAreInviteCodesAreFlagged() {
+        assertTrue(Validation.looksLikeInviteCode("ykec-q343"))
+        assertTrue(Validation.looksLikeInviteCode("YKECQ343"))
+        assertFalse(Validation.looksLikeInviteCode("Clima Sur Demo"))
+        assertFalse(Validation.looksLikeInviteCode("Climatizacion"))
+    }
+
+    @Test
     fun inviteCodesAreShownInTwoGroups() {
         assertEquals("ABCD-EFGH", Validation.formatInviteCode("abcdefgh"))
         assertEquals("ABC", Validation.formatInviteCode("abc"))

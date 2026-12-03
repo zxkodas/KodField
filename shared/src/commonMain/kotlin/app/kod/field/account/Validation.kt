@@ -27,6 +27,12 @@ object Validation {
 
     fun isValidInviteCode(code: String): Boolean = inviteCode.matches(normalizeInviteCode(code))
 
+    /**
+     * True when a business name would also be a valid invite code ("ykec-q343"). Someone typing that
+     * as a business name most likely meant to join a team instead.
+     */
+    fun looksLikeInviteCode(name: String): Boolean = isValidInviteCode(name)
+
     /** "ABCDEFGH" -> "ABCD-EFGH", easier to read out loud or type. */
     fun formatInviteCode(code: String): String {
         val clean = normalizeInviteCode(code)

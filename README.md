@@ -24,12 +24,12 @@ Status: **M1, accounts and company.** Sign up, create a business or join one wit
    supabase.publishableKey=sb_publishable_...
    ```
 
-3. Apply the database schema from this folder:
+3. Apply the database schema from this folder. In PowerShell use `npx.cmd`, because the default script policy blocks `npx`; `--remote` makes the push go to the online project instead of a local one:
 
    ```powershell
-   npx supabase login
-   npx supabase link --project-ref <project-ref>
-   npx supabase db push
+   npx.cmd supabase login
+   npx.cmd supabase link --project-ref <project-ref>
+   npx.cmd supabase db push --remote
    ```
 
 4. For demos, you can turn off **Authentication → Sign In / Providers → Email → Confirm email** so new accounts can sign in right away. With it on, the app asks people to open the confirmation link first.
@@ -48,7 +48,7 @@ adb install -r androidApp\build\outputs\apk\debug\androidApp-debug.apk
 
 On macOS or Linux use `./gradlew`. iOS targets are skipped on Windows and Linux.
 
-The database security tests need Docker: `npx supabase db start`, then `npx supabase test db`. CI runs them on every push.
+The database security tests need Docker: `npx.cmd supabase db start`, then `npx.cmd supabase test db`. CI runs them on every push.
 
 ## CI
 

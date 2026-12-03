@@ -45,6 +45,9 @@ class AccountViewModel(private val repository: AccountRepository) : ViewModel() 
 
     private var loadJob: Job? = null
 
+    /** A code-like business name the user already saw the warning for. */
+    private var confirmedCodeLikeName: String? = null
+
     init {
         viewModelScope.launch {
             repository.sessionStatus.collect { status ->
@@ -86,6 +89,12 @@ class AccountViewModel(private val repository: AccountRepository) : ViewModel() 
         if (!Validation.isValidName(companyName, Validation.MAX_COMPANY_NAME) ||
             !Validation.isValidName(yourName, Validation.MAX_PERSON_NAME)
         ) return fail(AccountError.InvalidName)
+        // A code-like name gets one warning; tapping Create again with the same name goes ahead.
+        val name = companyName.trim()
+        if (Validation.looksLikeInviteCode(name) && confirmedCodeLikeName != name) {
+            confirmedCodeLikeName = name
+            return fail(AccountError.NameLooksLikeCode)
+        }
         submit {
             repository.createCompany(companyName, yourName)
             loadMembership()

@@ -24,6 +24,12 @@ fun AuthScreen(
     var email by rememberSaveable { mutableStateOf("") }
     val password = rememberTextFieldState()
 
+    fun submit() {
+        if (form.busy) return
+        val text = password.text.toString()
+        if (creating) onSignUp(email, text) else onSignIn(email, text)
+    }
+
     FormPage {
         Text("Kod Field", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
         Text(
@@ -35,12 +41,10 @@ fun AuthScreen(
             password,
             "Password",
             supportingText = if (creating) "At least ${Validation.MIN_PASSWORD_LENGTH} characters" else null,
+            onDone = ::submit,
         )
         FormMessage(form)
-        PrimaryButton(if (creating) "Create account" else "Sign in", form.busy) {
-            val text = password.text.toString()
-            if (creating) onSignUp(email, text) else onSignIn(email, text)
-        }
+        PrimaryButton(if (creating) "Create account" else "Sign in", form.busy, ::submit)
         TextButton(onClick = {
             creating = !creating
             onModeChange()

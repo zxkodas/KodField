@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -25,15 +27,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.kod.field.account.FormState
 
 /** A centered, scrollable column that stays readable on tablets and clear of the keyboard. */
 @Composable
-fun FormPage(content: @Composable ColumnScope.() -> Unit) {
+fun FormPage(modifier: Modifier = Modifier.safeDrawingPadding(), content: @Composable ColumnScope.() -> Unit) {
     Box(
-        modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
+        modifier = Modifier.fillMaxSize().then(modifier).imePadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
@@ -48,32 +51,51 @@ fun FormPage(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
+/**
+ * A text field. Pass [onDone] on a form's last field: the keyboard then shows a Done key that sends
+ * the form. Multi-line fields keep the Enter key for new lines.
+ */
 @Composable
 fun Field(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
     keyboardType: KeyboardType = KeyboardType.Text,
-    imeAction: ImeAction = ImeAction.Next,
+    capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences,
     supportingText: String? = null,
+    isError: Boolean = false,
+    singleLine: Boolean = true,
+    onDone: (() -> Unit)? = null,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
+        singleLine = singleLine,
+        minLines = if (singleLine) 1 else 3,
+        isError = isError,
+        keyboardOptions = KeyboardOptions(
+            capitalization = if (keyboardType == KeyboardType.Text) capitalization else KeyboardCapitalization.None,
+            keyboardType = keyboardType,
+            imeAction = when {
+                !singleLine -> ImeAction.Default
+                onDone != null -> ImeAction.Done
+                else -> ImeAction.Next
+            },
+        ),
+        keyboardActions = if (onDone != null) KeyboardActions(onDone = { onDone() }) else KeyboardActions.Default,
         supportingText = supportingText?.let { { Text(it) } },
         modifier = Modifier.fillMaxWidth(),
     )
 }
 
 @Composable
-fun PasswordField(state: TextFieldState, label: String, supportingText: String? = null) {
+fun PasswordField(state: TextFieldState, label: String, supportingText: String? = null, onDone: () -> Unit) {
     OutlinedSecureTextField(
         state = state,
         label = { Text(label) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+        onKeyboardAction = KeyboardActionHandler { onDone() },
         supportingText = supportingText?.let { { Text(it) } },
         modifier = Modifier.fillMaxWidth(),
     )

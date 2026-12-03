@@ -108,6 +108,7 @@ Quote builder, PDF quote, PDF job report, sharing via WhatsApp or email.
 
 **M6: Notifications, tracking link, map**
 Android push notifications for assignment and completion, the client tracking page, the map of today's jobs.
+Also an "email confirmed" web page (hosted next to the tracking page) that tells people to go back to the app and sign in, and Supabase's **Authentication → URL Configuration → Site URL** set to it. Today the confirmation link opens `localhost:3000`, which fails on a phone.
 *Done when:* a test client gets the link and sees it update.
 
 **M7: Polish and portfolio**
