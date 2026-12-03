@@ -1,8 +1,51 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.compose.multiplatform)
+}
+
+/**
+ * Writes the Supabase project URL and publishable key from local.properties into a Kotlin file.
+ * The publishable key is meant to ship inside apps; it is kept out of git so each developer
+ * points at their own project. Without local.properties (CI) both values are empty.
+ */
+abstract class GenerateSupabaseConfig : DefaultTask() {
+    @get:Input abstract val url: Property<String>
+    @get:Input abstract val publishableKey: Property<String>
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        fun quote(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+        val file = outputDir.file("app/kod/field/data/SupabaseConfig.kt").get().asFile
+        file.parentFile.mkdirs()
+        file.writeText(
+            """
+            |// Generated from local.properties by :shared:generateSupabaseConfig. Do not edit.
+            |package app.kod.field.data
+            |
+            |internal object SupabaseConfig {
+            |    const val URL: String = ${quote(url.get())}
+            |    const val PUBLISHABLE_KEY: String = ${quote(publishableKey.get())}
+            |}
+            |""".trimMargin(),
+        )
+    }
+}
+
+val localProperties = providers
+    .fileContents(rootProject.layout.projectDirectory.file("local.properties"))
+    .asText
+    .map { text -> Properties().apply { load(text.reader()) } }
+
+val generateSupabaseConfig = tasks.register<GenerateSupabaseConfig>("generateSupabaseConfig") {
+    url.set(localProperties.map { it.getProperty("supabase.url", "").trim() }.orElse(""))
+    publishableKey.set(localProperties.map { it.getProperty("supabase.publishableKey", "").trim() }.orElse(""))
+    outputDir.set(layout.buildDirectory.dir("generated/supabaseConfig"))
 }
 
 kotlin {
@@ -14,6 +57,7 @@ kotlin {
             version = release(37) { minorApiLevel = 2 }
         }
         minSdk = 26
+        withHostTest {}
     }
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
@@ -24,11 +68,25 @@ kotlin {
     }
 
     sourceSets {
-        commonMain.dependencies {
-            implementation(libs.compose.runtime)
-            implementation(libs.compose.foundation)
-            implementation(libs.compose.ui)
-            implementation(libs.compose.material3)
+        commonMain {
+            kotlin.srcDir(generateSupabaseConfig.map { it.outputDir })
+            dependencies {
+                implementation(libs.compose.runtime)
+                implementation(libs.compose.foundation)
+                implementation(libs.compose.ui)
+                implementation(libs.compose.material3)
+                implementation(libs.lifecycle.runtime.compose)
+                implementation(libs.lifecycle.viewmodel.compose)
+                implementation(project.dependencies.platform(libs.supabase.bom))
+                implementation(libs.supabase.auth)
+                implementation(libs.supabase.postgrest)
+            }
+        }
+        androidMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
+        }
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

@@ -1,0 +1,156 @@
+package app.kod.field.account
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.kod.field.data.AccountRepository
+import app.kod.field.data.Member
+import app.kod.field.data.Membership
+import io.github.jan.supabase.auth.status.SessionStatus
+import io.github.jan.supabase.exceptions.HttpRequestException
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+sealed interface AccountScreen {
+    data object Loading : AccountScreen
+    data object SignedOut : AccountScreen
+    data class NeedsCompany(val email: String) : AccountScreen
+    data class Ready(val membership: Membership, val members: List<Member>) : AccountScreen
+    data class LoadFailed(val error: AccountError) : AccountScreen
+}
+
+/** What the forms show while a request runs or after it fails. */
+data class FormState(
+    val busy: Boolean = false,
+    val error: AccountError? = null,
+    val notice: String? = null,
+)
+
+class AccountViewModel(private val repository: AccountRepository) : ViewModel() {
+
+    private val _screen = MutableStateFlow<AccountScreen>(AccountScreen.Loading)
+    val screen: StateFlow<AccountScreen> = _screen.asStateFlow()
+
+    private val _form = MutableStateFlow(FormState())
+    val form: StateFlow<FormState> = _form.asStateFlow()
+
+    /** The last invite code created in this session, shown to the owner until dismissed. */
+    private val _newInviteCode = MutableStateFlow<String?>(null)
+    val newInviteCode: StateFlow<String?> = _newInviteCode.asStateFlow()
+
+    private var loadJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            repository.sessionStatus.collect { status ->
+                when (status) {
+                    is SessionStatus.Authenticated -> loadMembership()
+                    is SessionStatus.NotAuthenticated -> {
+                        loadJob?.cancel()
+                        _screen.value = AccountScreen.SignedOut
+                    }
+                    SessionStatus.Initializing -> _screen.value = AccountScreen.Loading
+                    // The stored session couldn't be refreshed (usually no connection). The client keeps retrying.
+                    is SessionStatus.RefreshFailure -> _screen.value = AccountScreen.LoadFailed(AccountError.Network)
+                }
+            }
+        }
+    }
+
+    fun retry() = loadMembership()
+
+    fun clearFormMessages() = _form.update { it.copy(error = null, notice = null) }
+
+    fun signIn(email: String, password: String) {
+        if (!Validation.isValidEmail(email) || password.isEmpty()) return fail(AccountError.InvalidCredentials)
+        submit { repository.signIn(email, password) }
+    }
+
+    fun signUp(email: String, password: String) {
+        if (!Validation.isValidEmail(email)) return fail(AccountError.InvalidCredentials)
+        if (!Validation.isValidPassword(password)) return fail(AccountError.WeakPassword)
+        submit {
+            val ready = repository.signUp(email, password)
+            if (!ready) {
+                _form.update { it.copy(notice = "Check your inbox: open the confirmation link, then sign in.") }
+            }
+        }
+    }
+
+    fun createCompany(companyName: String, yourName: String) {
+        if (!Validation.isValidName(companyName, Validation.MAX_COMPANY_NAME) ||
+            !Validation.isValidName(yourName, Validation.MAX_PERSON_NAME)
+        ) return fail(AccountError.InvalidName)
+        submit {
+            repository.createCompany(companyName, yourName)
+            loadMembership()
+        }
+    }
+
+    fun joinCompany(code: String, yourName: String) {
+        if (!Validation.isValidInviteCode(code)) return fail(AccountError.InviteInvalid)
+        if (!Validation.isValidName(yourName, Validation.MAX_PERSON_NAME)) return fail(AccountError.InvalidName)
+        submit {
+            repository.joinCompany(Validation.normalizeInviteCode(code), yourName)
+            loadMembership()
+        }
+    }
+
+    fun createInvite() = submit { _newInviteCode.value = repository.createInvite() }
+
+    fun dismissInvite() {
+        _newInviteCode.value = null
+    }
+
+    fun signOut() = submit {
+        _newInviteCode.value = null
+        repository.signOut()
+    }
+
+    private fun loadMembership() {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            try {
+                val membership = repository.membership()
+                _screen.value = if (membership == null) {
+                    AccountScreen.NeedsCompany(repository.currentEmail().orEmpty())
+                } else {
+                    AccountScreen.Ready(membership, repository.members(membership.companyId))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _screen.value = AccountScreen.LoadFailed(e.toAccountError())
+            }
+        }
+    }
+
+    private fun submit(action: suspend () -> Unit) {
+        if (_form.value.busy) return
+        _form.value = FormState(busy = true)
+        viewModelScope.launch {
+            try {
+                action()
+                _form.update { it.copy(busy = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _form.value = FormState(error = e.toAccountError())
+            }
+        }
+    }
+
+    private fun fail(error: AccountError) {
+        _form.value = FormState(error = error)
+    }
+
+    private fun Exception.toAccountError(): AccountError = when (this) {
+        is HttpRequestException, is HttpRequestTimeoutException -> AccountError.Network
+        else -> AccountError.fromServerMessage(message)
+    }
+}

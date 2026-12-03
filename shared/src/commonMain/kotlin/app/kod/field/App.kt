@@ -1,57 +1,82 @@
 package app.kod.field
 
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-
-private val LightColors = lightColorScheme(
-    primary = Color(0xFFB4530F),
-    onPrimary = Color.White,
-    background = Color(0xFFFBF8F5),
-    onBackground = Color(0xFF1F1B17),
-    surface = Color(0xFFFBF8F5),
-    onSurface = Color(0xFF1F1B17),
-)
-
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFFF0A26A),
-    onPrimary = Color(0xFF3A1A00),
-    background = Color(0xFF171310),
-    onBackground = Color(0xFFEDE0D6),
-    surface = Color(0xFF171310),
-    onSurface = Color(0xFFEDE0D6),
-)
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.kod.field.account.AccountScreen
+import app.kod.field.account.AccountViewModel
+import app.kod.field.data.AccountRepository
+import app.kod.field.data.Backend
+import app.kod.field.ui.AuthScreen
+import app.kod.field.ui.CenteredProgress
+import app.kod.field.ui.FormPage
+import app.kod.field.ui.HomeScreen
+import app.kod.field.ui.KodFieldTheme
+import app.kod.field.ui.PrimaryButton
+import app.kod.field.ui.SetupScreen
 
 @Composable
 fun App() {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors) {
+    KodFieldTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    text = "Kod Field",
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = "Jobs for trade teams, on site and offline.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
+            if (Backend.isConfigured) AccountFlow() else NotConfigured()
         }
+    }
+}
+
+@Composable
+private fun AccountFlow() {
+    val vm = viewModel { AccountViewModel(AccountRepository(Backend.client)) }
+    val screen by vm.screen.collectAsStateWithLifecycle()
+    val form by vm.form.collectAsStateWithLifecycle()
+    val newInviteCode by vm.newInviteCode.collectAsStateWithLifecycle()
+
+    when (val s = screen) {
+        AccountScreen.Loading -> CenteredProgress()
+        AccountScreen.SignedOut -> AuthScreen(
+            form = form,
+            onSignIn = vm::signIn,
+            onSignUp = vm::signUp,
+            onModeChange = vm::clearFormMessages,
+        )
+        is AccountScreen.NeedsCompany -> SetupScreen(
+            email = s.email,
+            form = form,
+            onCreateCompany = vm::createCompany,
+            onJoinCompany = vm::joinCompany,
+            onModeChange = vm::clearFormMessages,
+            onSignOut = vm::signOut,
+        )
+        is AccountScreen.Ready -> HomeScreen(
+            membership = s.membership,
+            members = s.members,
+            form = form,
+            newInviteCode = newInviteCode,
+            onCreateInvite = vm::createInvite,
+            onDismissInvite = vm::dismissInvite,
+            onSignOut = vm::signOut,
+        )
+        is AccountScreen.LoadFailed -> FormPage {
+            Text(s.error.message, style = MaterialTheme.typography.bodyLarge)
+            PrimaryButton("Try again", busy = false, onClick = vm::retry)
+        }
+    }
+}
+
+/** Shown when local.properties has no Supabase settings (see README). */
+@Composable
+private fun NotConfigured() {
+    FormPage {
+        Text("Kod Field", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
+        Text(
+            "No backend configured. Add supabase.url and supabase.publishableKey to local.properties and rebuild.",
+            style = MaterialTheme.typography.bodyLarge,
+        )
     }
 }

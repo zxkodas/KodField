@@ -2,7 +2,7 @@
 
 A jobs app for small trade businesses: the owner plans and assigns jobs, workers do them on site from their phone (even offline), and the end client gets a tracking link and a report. Android and iOS from one Kotlin codebase.
 
-Status: **M0, project setup.** The full plan is in [PLAN.md](PLAN.md).
+Status: **M1, accounts and company.** Sign up, create a business or join one with an invite code, see the team. The full plan is in [PLAN.md](PLAN.md).
 
 ## Layout
 
@@ -11,18 +11,49 @@ Status: **M0, project setup.** The full plan is in [PLAN.md](PLAN.md).
 | `shared/` | Kotlin Multiplatform module: all app code and UI (Compose Multiplatform), for Android and iOS |
 | `androidApp/` | The Android app: just `MainActivity`, which shows `App()` from `shared` |
 | `iosApp/` | The Xcode wrapper for iOS. Not created yet (M8); CI already compiles `shared` for iOS |
+| `supabase/migrations/` | Database schema and row-level security rules |
+| `supabase/tests/` | Database security tests (pgTAP) |
 
-## Build
+## Backend setup (Supabase)
+
+1. Create a free project at [supabase.com](https://supabase.com) (a region close to your users, e.g. São Paulo).
+2. In the project, open **Project Settings → API Keys** and add the project URL and the publishable key to `local.properties` (never commit it):
+
+   ```properties
+   supabase.url=https://<project-ref>.supabase.co
+   supabase.publishableKey=sb_publishable_...
+   ```
+
+3. Apply the database schema from this folder:
+
+   ```powershell
+   npx supabase login
+   npx supabase link --project-ref <project-ref>
+   npx supabase db push
+   ```
+
+4. For demos, you can turn off **Authentication → Sign In / Providers → Email → Confirm email** so new accounts can sign in right away. With it on, the app asks people to open the confirmation link first.
+
+Without step 2 the app builds and shows a "No backend configured" screen.
+
+## Build and test
 
 Needs JDK 17+ and the Android SDK with compile SDK 37.2 (`local.properties` points at it).
 
 ```powershell
-.\gradlew.bat :androidApp:assembleDebug     # APK -> androidApp\build\outputs\apk\debug\
+.\gradlew.bat :androidApp:assembleDebug      # APK -> androidApp\build\outputs\apk\debug\
+.\gradlew.bat :shared:testAndroidHostTest    # shared unit tests
 adb install -r androidApp\build\outputs\apk\debug\androidApp-debug.apk
 ```
 
 On macOS or Linux use `./gradlew`. iOS targets are skipped on Windows and Linux.
 
+The database security tests need Docker: `npx supabase db start`, then `npx supabase test db`. CI runs them on every push.
+
 ## CI
 
-`.github/workflows/ci.yml` builds the Android APK on Linux and compiles the shared code for the iOS simulator on macOS, on every push to `main` and every pull request.
+`.github/workflows/ci.yml`, on every push to `main` and every pull request:
+
+- **android**: runs the shared unit tests and builds the APK
+- **database**: starts a local Supabase database and runs the security tests
+- **ios**: compiles the shared code for the iOS simulator on macOS
