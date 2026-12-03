@@ -1,0 +1,75 @@
+package app.kod.field.jobs
+
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Instant
+
+class ScheduleTest {
+    private val zone = TimeZone.of("America/Argentina/Buenos_Aires") // UTC-3, no daylight saving
+    private val today = LocalDate(2026, 12, 3)
+
+    private fun job(id: String, start: String, status: JobStatus = JobStatus.Scheduled) = Job(
+        id = id,
+        clientId = "c1",
+        assignedTo = null,
+        title = id,
+        description = null,
+        start = Instant.parse(start),
+        end = Instant.parse(start).plus(kotlin.time.Duration.parse("2h")),
+        status = status,
+    )
+
+    @Test
+    fun sectionsPutTodayFirstThenLaterDaysThenEarlierDays() {
+        val jobs = listOf(
+            job("tomorrow", "2026-12-04T12:00:00Z"),
+            job("today-late", "2026-12-03T20:00:00Z"),
+            job("today-early", "2026-12-03T12:00:00Z"),
+            job("two-days-ago", "2026-12-01T12:00:00Z"),
+            job("yesterday", "2026-12-02T12:00:00Z"),
+        )
+        val sections = Schedule.sections(jobs, today, zone)
+        assertEquals(
+            listOf(LocalDate(2026, 12, 3), LocalDate(2026, 12, 4), LocalDate(2026, 12, 2), LocalDate(2026, 12, 1)),
+            sections.map { it.date },
+        )
+        assertEquals(listOf("today-early", "today-late"), sections.first().jobs.map { it.id })
+    }
+
+    @Test
+    fun daysFollowTheLocalTimeZone() {
+        // 01:00 UTC on the 4th is still 22:00 on the 3rd in Buenos Aires.
+        val sections = Schedule.sections(listOf(job("late", "2026-12-04T01:00:00Z")), today, zone)
+        assertEquals(today, sections.single().date)
+    }
+
+    @Test
+    fun countsCoverEveryStatus() {
+        val counts = Schedule.countsByStatus(
+            listOf(job("a", "2026-12-03T12:00:00Z", JobStatus.Done), job("b", "2026-12-03T13:00:00Z", JobStatus.Done)),
+        )
+        assertEquals(2, counts[JobStatus.Done])
+        assertEquals(0, counts[JobStatus.Scheduled])
+        assertEquals(JobStatus.entries.size, counts.size)
+    }
+
+    @Test
+    fun dayLabels() {
+        assertEquals("Today", Schedule.dayLabel(today, today))
+        assertEquals("Tomorrow", Schedule.dayLabel(LocalDate(2026, 12, 4), today))
+        assertEquals("Yesterday", Schedule.dayLabel(LocalDate(2026, 12, 2), today))
+        assertEquals("Wed 9 Dec", Schedule.dayLabel(LocalDate(2026, 12, 9), today))
+        assertEquals("Fri 1 Jan 2027", Schedule.dayLabel(LocalDate(2027, 1, 1), today))
+    }
+
+    @Test
+    fun timeWindowsUseLocal24HourTime() {
+        val start = Instant.parse("2026-12-03T12:00:00Z")
+        val end = Instant.parse("2026-12-03T14:30:00Z")
+        assertEquals("09:00–11:30", Schedule.timeWindow(start, end, zone))
+        assertEquals(start, Schedule.at(today, LocalTime(9, 0), zone))
+    }
+}

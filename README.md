@@ -2,7 +2,7 @@
 
 A jobs app for small trade businesses: the owner plans and assigns jobs, workers do them on site from their phone (even offline), and the end client gets a tracking link and a report. Android and iOS from one Kotlin codebase.
 
-Status: **M1, accounts and company.** Sign up, create a business or join one with an invite code, see the team. The full plan is in [PLAN.md](PLAN.md).
+Status: **M2, jobs.** Owners add clients, schedule jobs and assign them; workers see their own jobs and move them along (on the way, in progress, done). Every phone updates live through Supabase Realtime. Accounts, invite codes and the team come from M1. The full plan is in [PLAN.md](PLAN.md).
 
 ## Layout
 

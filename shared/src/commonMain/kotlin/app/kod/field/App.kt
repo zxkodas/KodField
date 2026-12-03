@@ -13,10 +13,12 @@ import app.kod.field.account.AccountScreen
 import app.kod.field.account.AccountViewModel
 import app.kod.field.data.AccountRepository
 import app.kod.field.data.Backend
+import app.kod.field.data.JobsRepository
+import app.kod.field.jobs.JobsViewModel
 import app.kod.field.ui.AuthScreen
 import app.kod.field.ui.CenteredProgress
 import app.kod.field.ui.FormPage
-import app.kod.field.ui.HomeScreen
+import app.kod.field.ui.MainScreen
 import app.kod.field.ui.KodFieldTheme
 import app.kod.field.ui.PrimaryButton
 import app.kod.field.ui.SetupScreen
@@ -53,10 +55,12 @@ private fun AccountFlow() {
             onModeChange = vm::clearFormMessages,
             onSignOut = vm::signOut,
         )
-        is AccountScreen.Ready -> HomeScreen(
-            membership = s.membership,
-            members = s.members,
-            form = form,
+        is AccountScreen.Ready -> MainScreen(
+            // One per signed-in user, so switching accounts never shows the previous user's jobs.
+            jobsVm = viewModel(key = "jobs-${s.membership.userId}") {
+                JobsViewModel(JobsRepository(Backend.client), s.membership, s.members)
+            },
+            accountForm = form,
             newInviteCode = newInviteCode,
             onCreateInvite = vm::createInvite,
             onDismissInvite = vm::dismissInvite,

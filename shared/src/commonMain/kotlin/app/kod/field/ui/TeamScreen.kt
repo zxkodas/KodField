@@ -2,6 +2,7 @@ package app.kod.field.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,29 +26,21 @@ import app.kod.field.data.Member
 import app.kod.field.data.Membership
 import app.kod.field.data.Role
 
-/** M1 home: the company, the team, and inviting workers. Jobs arrive in M2. */
+/** The team, inviting workers (owners), and signing out. */
 @Composable
-fun HomeScreen(
+fun TeamScreen(
     membership: Membership,
     members: List<Member>,
     form: FormState,
     newInviteCode: String?,
+    contentPadding: PaddingValues,
     onCreateInvite: () -> Unit,
     onDismissInvite: () -> Unit,
     onSignOut: () -> Unit,
 ) {
     val isOwner = membership.role == Role.Owner
 
-    FormPage {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(membership.companyName, style = MaterialTheme.typography.headlineSmall)
-            Text(
-                "${membership.displayName} · ${membership.role.label()}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
+    FormPage(modifier = Modifier.padding(contentPadding)) {
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             modifier = Modifier.fillMaxWidth(),
@@ -111,7 +104,7 @@ fun HomeScreen(
     }
 }
 
-private fun Role.label() = when (this) {
+fun Role.label() = when (this) {
     Role.Owner -> "Owner"
     Role.Worker -> "Worker"
 }

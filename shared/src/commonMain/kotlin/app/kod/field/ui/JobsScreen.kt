@@ -1,0 +1,245 @@
+package app.kod.field.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.kod.field.data.Role
+import app.kod.field.jobs.Job
+import app.kod.field.jobs.JobRules
+import app.kod.field.jobs.JobStatus
+import app.kod.field.jobs.JobsState
+import app.kod.field.jobs.Schedule
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
+
+/**
+ * The owner's dashboard (every job, filterable by status, tap to edit) or the worker's list (their
+ * jobs, with a button for the next step). Both are grouped by day and update live.
+ */
+@Composable
+fun JobsScreen(
+    state: JobsState,
+    role: Role,
+    userId: String,
+    contentPadding: PaddingValues,
+    onOpenJob: (Job) -> Unit,
+    onSetStatus: (Job, JobStatus) -> Unit,
+    onRetry: () -> Unit,
+) {
+    val zone = remember { TimeZone.currentSystemDefault() }
+    val today = Clock.System.todayIn(zone)
+    var filterKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val filter = filterKey?.let { JobStatus.fromKey(it) }
+    val isOwner = role == Role.Owner
+    val shown = if (filter == null) state.jobs else state.jobs.filter { it.status == filter }
+    val sections = Schedule.sections(shown, today, zone)
+
+    LazyColumn(
+        contentPadding = PaddingValues(
+            top = contentPadding.calculateTopPadding() + 8.dp,
+            bottom = contentPadding.calculateBottomPadding() + 96.dp,
+        ),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        state.loadError?.let { error ->
+            item(key = "error") {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        error.message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onRetry) { Text("Retry") }
+                }
+            }
+        }
+
+        if (isOwner && state.jobs.isNotEmpty()) {
+            item(key = "filters") {
+                val counts = Schedule.countsByStatus(state.jobs)
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    item {
+                        FilterChip(
+                            selected = filter == null,
+                            onClick = { filterKey = null },
+                            label = { Text("All ${state.jobs.size}") },
+                        )
+                    }
+                    items(JobStatus.entries) { status ->
+                        FilterChip(
+                            selected = filter == status,
+                            onClick = { filterKey = if (filter == status) null else status.key },
+                            label = { Text("${status.label} ${counts.getValue(status)}") },
+                        )
+                    }
+                }
+            }
+        }
+
+        if (!state.loading && state.loadError == null && sections.isEmpty()) {
+            item(key = "empty") {
+                EmptyMessage(
+                    when {
+                        filter != null -> "No jobs are ${filter.label.lowercase()}."
+                        isOwner && state.clients.isEmpty() -> "Add your first client in the Clients tab, then create a job for them here."
+                        isOwner -> "No jobs yet. Tap New job to schedule one."
+                        else -> "No jobs assigned to you yet. New ones appear here as soon as they're assigned."
+                    },
+                )
+            }
+        }
+
+        sections.forEach { section ->
+            item(key = "day-${section.date}") {
+                Text(
+                    Schedule.dayLabel(section.date, today),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+                )
+            }
+            items(section.jobs, key = { it.id }) { job ->
+                JobCard(
+                    job = job,
+                    state = state,
+                    zone = zone,
+                    isOwner = isOwner,
+                    nextStep = job.status.next?.takeIf { JobRules.canChangeStatus(role, userId, job, it) },
+                    onClick = if (isOwner) ({ onOpenJob(job) }) else null,
+                    onSetStatus = { onSetStatus(job, it) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun JobCard(
+    job: Job,
+    state: JobsState,
+    zone: TimeZone,
+    isOwner: Boolean,
+    nextStep: JobStatus?,
+    onClick: (() -> Unit)?,
+    onSetStatus: (JobStatus) -> Unit,
+) {
+    val client = state.client(job.clientId)
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), contentAlignment = Alignment.TopCenter) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            modifier = Modifier
+                .widthIn(max = 640.dp)
+                .fillMaxWidth()
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        Schedule.timeWindow(job.start, job.end, zone),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatusBadge(job.status)
+                }
+                Text(job.title, style = MaterialTheme.typography.titleMedium)
+                val place = listOfNotNull(client?.name, client?.address).joinToString(" · ")
+                if (place.isNotEmpty()) {
+                    Text(
+                        place,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (isOwner) {
+                    val worker = state.member(job.assignedTo)
+                    Text(
+                        worker?.displayName ?: "Unassigned",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (worker == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    )
+                } else {
+                    client?.phone?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    job.description?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (nextStep != null && !isOwner) {
+                    Button(onClick = { onSetStatus(nextStep) }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                        Text(nextStep.actionLabel)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun StatusBadge(status: JobStatus) {
+    val colors = MaterialTheme.colorScheme
+    val (container, content) = when (status) {
+        JobStatus.Scheduled -> colors.surfaceContainerHighest to colors.onSurfaceVariant
+        JobStatus.OnTheWay -> colors.tertiaryContainer to colors.onTertiaryContainer
+        JobStatus.InProgress -> colors.primaryContainer to colors.onPrimaryContainer
+        JobStatus.Done -> colors.secondaryContainer to colors.onSecondaryContainer
+        JobStatus.Cancelled -> colors.errorContainer to colors.onErrorContainer
+    }
+    Surface(color = container, contentColor = content, shape = RoundedCornerShape(8.dp)) {
+        Text(
+            status.label,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+    }
+}
+
+@Composable
+fun EmptyMessage(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
+    )
+}
