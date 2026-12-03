@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -249,7 +250,12 @@ private fun ChecklistSection(
                     .fillMaxWidth()
                     .then(if (canTick) Modifier.clickable { onSetDone(item, !item.done) } else Modifier),
             ) {
-                Checkbox(checked = item.done, onCheckedChange = if (canTick) ({ onSetDone(item, it) }) else null)
+                // A read-only checkbox drops its touch padding; keep it so locked rows line up the same.
+                Checkbox(
+                    checked = item.done,
+                    onCheckedChange = if (canTick) ({ onSetDone(item, it) }) else null,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                )
                 Text(
                     item.text,
                     style = MaterialTheme.typography.bodyLarge,

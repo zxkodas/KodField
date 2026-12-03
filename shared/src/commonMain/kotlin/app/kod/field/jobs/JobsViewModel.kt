@@ -10,6 +10,8 @@ import app.kod.field.data.Role
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -241,23 +243,27 @@ class JobsViewModel(
 
     private suspend fun load() = loadLock.withLock {
         try {
-            val jobs = repository.jobs()
-            val clients = repository.clients()
-            val members = repository.members(membership.companyId)
-            val checklist = repository.checklist()
-            val photos = repository.photos()
-            val signatures = repository.signatures()
-            data.update {
-                it.copy(
+            // All at once: they don't depend on each other, and one at a time made startup slow.
+            val loaded = coroutineScope {
+                val jobs = async { repository.jobs() }
+                val clients = async { repository.clients() }
+                val members = async { repository.members(membership.companyId) }
+                val checklist = async { repository.checklist() }
+                val photos = async { repository.photos() }
+                val signatures = async { repository.signatures() }
+                JobsState(
                     loading = false,
-                    jobs = jobs,
-                    clients = clients,
-                    members = members,
-                    checklist = checklist,
-                    photos = photos,
-                    signatures = signatures,
-                    loadError = null,
+                    jobs = jobs.await(),
+                    clients = clients.await(),
+                    members = members.await(),
+                    checklist = checklist.await(),
+                    photos = photos.await(),
+                    signatures = signatures.await(),
                 )
+            }
+            // Keep what isn't loaded here: the live flag, uploads in progress and any message.
+            data.update {
+                loaded.copy(live = it.live, uploads = it.uploads, message = it.message)
             }
         } catch (e: CancellationException) {
             throw e

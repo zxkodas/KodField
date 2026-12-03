@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +69,8 @@ fun MainScreen(
     var stackText by rememberSaveable { mutableStateOf("") }
     val stack = stackText.split("|").filter { it.isNotEmpty() }
     val snackbar = remember { SnackbarHostState() }
+    // Keeps each screen's saved state (scroll position, typed text) while another one is on top.
+    val screens = rememberSaveableStateHolder()
 
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -78,6 +81,7 @@ fun MainScreen(
 
     fun setStack(routes: List<String>) {
         jobsVm.resetEditor()
+        (stack - routes.toSet()).forEach(screens::removeState)
         stackText = routes.joinToString("|")
     }
     fun push(route: String) = setStack(stack + route)
@@ -91,117 +95,121 @@ fun MainScreen(
         val (kind, id) = current.split(":", limit = 2).let { it[0] to it[1].takeIf { id -> id != "new" } }
         BackHandler(onBack = ::pop)
         Box(Modifier.fillMaxSize()) {
-            when (kind) {
-                "detail" -> {
-                    val job = id?.let { state.job(it) }
-                    if (job == null) {
-                        // Gone (reassigned or deleted) or not loaded yet.
-                        EditorPage(title = "Job", onBack = ::pop) {
-                            if (state.loading) CenteredProgress() else EmptyMessage("This job is no longer available.")
+            screens.SaveableStateProvider(current) {
+                when (kind) {
+                    "detail" -> {
+                        val job = id?.let { state.job(it) }
+                        if (job == null) {
+                            // Gone (reassigned or deleted) or not loaded yet.
+                            EditorPage(title = "Job", onBack = ::pop) {
+                                if (state.loading) CenteredProgress() else EmptyMessage("This job is no longer available.")
+                            }
+                        } else {
+                            JobDetail(
+                                state = state,
+                                job = job,
+                                role = membership.role,
+                                userId = membership.userId,
+                                onEdit = { push("job:${job.id}") },
+                                onSetStatus = jobsVm::setStatus,
+                                onSetItemDone = jobsVm::setItemDone,
+                                onAddItem = jobsVm::addItem,
+                                onDeleteItem = jobsVm::deleteItem,
+                                onAddPhoto = jobsVm::addPhoto,
+                                onDeletePhoto = jobsVm::deletePhoto,
+                                onSign = { push("sign:${job.id}") },
+                                onBack = ::pop,
+                            )
                         }
-                    } else {
-                        JobDetail(
-                            state = state,
-                            job = job,
-                            role = membership.role,
-                            userId = membership.userId,
-                            onEdit = { push("job:${job.id}") },
-                            onSetStatus = jobsVm::setStatus,
-                            onSetItemDone = jobsVm::setItemDone,
-                            onAddItem = jobsVm::addItem,
-                            onDeleteItem = jobsVm::deleteItem,
-                            onAddPhoto = jobsVm::addPhoto,
-                            onDeletePhoto = jobsVm::deletePhoto,
-                            onSign = { push("sign:${job.id}") },
-                            onBack = ::pop,
-                        )
                     }
-                }
-                "sign" -> {
-                    val job = id?.let { state.job(it) }
-                    if (job == null) {
-                        EditorPage(title = "Client signature", onBack = ::pop) { EmptyMessage("This job is no longer available.") }
-                    } else {
-                        SignaturePad(
-                            job = job,
-                            clientName = state.client(job.clientId)?.name,
-                            editor = editor,
-                            onSave = { name, strokes, aspect -> jobsVm.saveSignature(job, name, strokes, aspect, ::pop) },
-                            onBack = ::pop,
-                        )
+                    "sign" -> {
+                        val job = id?.let { state.job(it) }
+                        if (job == null) {
+                            EditorPage(title = "Client signature", onBack = ::pop) { EmptyMessage("This job is no longer available.") }
+                        } else {
+                            SignaturePad(
+                                job = job,
+                                clientName = state.client(job.clientId)?.name,
+                                editor = editor,
+                                onSave = { name, strokes, aspect -> jobsVm.saveSignature(job, name, strokes, aspect, ::pop) },
+                                onBack = ::pop,
+                            )
+                        }
                     }
+                    "job" -> JobEditor(
+                        state = state,
+                        job = id?.let { state.job(it) },
+                        editor = editor,
+                        // A new job opens its detail page next, where the checklist is added.
+                        onSave = { draft -> jobsVm.saveJob(id, draft) { savedId -> if (id == null) replaceTop("detail:$savedId") else pop() } },
+                        onAddClient = { push("client:new") },
+                        onBack = ::pop,
+                    )
+                    else -> ClientEditor(
+                        client = id?.let { state.client(it) },
+                        editor = editor,
+                        onSave = { draft -> jobsVm.saveClient(id, draft) { pop() } },
+                        onBack = ::pop,
+                    )
                 }
-                "job" -> JobEditor(
-                    state = state,
-                    job = id?.let { state.job(it) },
-                    editor = editor,
-                    // A new job opens its detail page next, where the checklist is added.
-                    onSave = { draft -> jobsVm.saveJob(id, draft) { savedId -> if (id == null) replaceTop("detail:$savedId") else pop() } },
-                    onAddClient = { push("client:new") },
-                    onBack = ::pop,
-                )
-                else -> ClientEditor(
-                    client = id?.let { state.client(it) },
-                    editor = editor,
-                    onSave = { draft -> jobsVm.saveClient(id, draft) { pop() } },
-                    onBack = ::pop,
-                )
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing))
         }
         return
     }
 
-    Scaffold(
-        topBar = {
-            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-                Header(
-                    company = membership.companyName,
-                    subtitle = "${membership.displayName} · ${membership.role.label()}",
-                    live = state.live,
-                )
-                PrimaryTabRow(selectedTabIndex = tabs.indexOf(tab)) {
-                    tabs.forEachIndexed { index, item ->
-                        Tab(
-                            selected = item == tab,
-                            onClick = { tabIndex = index },
-                            text = { Text(item.label) },
-                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+    screens.SaveableStateProvider("tabs") {
+        Scaffold(
+            topBar = {
+                Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+                    Header(
+                        company = membership.companyName,
+                        subtitle = "${membership.displayName} · ${membership.role.label()}",
+                        live = state.live,
+                    )
+                    PrimaryTabRow(selectedTabIndex = tabs.indexOf(tab)) {
+                        tabs.forEachIndexed { index, item ->
+                            Tab(
+                                selected = item == tab,
+                                onClick = { tabIndex = index },
+                                text = { Text(item.label) },
+                                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
+            },
+            snackbarHost = { SnackbarHost(snackbar) },
+            floatingActionButton = {
+                when {
+                    isOwner && tab == Tab.Jobs -> ExtendedFloatingActionButton(onClick = { push("job:new") }) { Text("New job") }
+                    isOwner && tab == Tab.Clients -> ExtendedFloatingActionButton(onClick = { push("client:new") }) { Text("New client") }
+                    else -> Unit
+                }
+            },
+        ) { padding ->
+            when (tab) {
+                Tab.Jobs -> JobsScreen(
+                    state = state,
+                    role = membership.role,
+                    userId = membership.userId,
+                    contentPadding = padding,
+                    onOpenJob = { push("detail:${it.id}") },
+                    onSetStatus = jobsVm::setStatus,
+                    onRetry = jobsVm::refresh,
+                )
+                Tab.Clients -> ClientsScreen(state, padding) { push("client:${it.id}") }
+                Tab.Team -> TeamScreen(
+                    membership = membership,
+                    members = state.members,
+                    form = accountForm,
+                    newInviteCode = newInviteCode,
+                    contentPadding = padding,
+                    onCreateInvite = onCreateInvite,
+                    onDismissInvite = onDismissInvite,
+                    onSignOut = onSignOut,
+                )
             }
-        },
-        snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = {
-            when {
-                isOwner && tab == Tab.Jobs -> ExtendedFloatingActionButton(onClick = { push("job:new") }) { Text("New job") }
-                isOwner && tab == Tab.Clients -> ExtendedFloatingActionButton(onClick = { push("client:new") }) { Text("New client") }
-                else -> Unit
-            }
-        },
-    ) { padding ->
-        when (tab) {
-            Tab.Jobs -> JobsScreen(
-                state = state,
-                role = membership.role,
-                userId = membership.userId,
-                contentPadding = padding,
-                onOpenJob = { push("detail:${it.id}") },
-                onSetStatus = jobsVm::setStatus,
-                onRetry = jobsVm::refresh,
-            )
-            Tab.Clients -> ClientsScreen(state, padding) { push("client:${it.id}") }
-            Tab.Team -> TeamScreen(
-                membership = membership,
-                members = state.members,
-                form = accountForm,
-                newInviteCode = newInviteCode,
-                contentPadding = padding,
-                onCreateInvite = onCreateInvite,
-                onDismissInvite = onDismissInvite,
-                onSignOut = onSignOut,
-            )
         }
     }
 }
