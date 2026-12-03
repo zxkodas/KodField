@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.kod.field.data.AccountRepository
 import app.kod.field.data.Member
 import app.kod.field.data.Membership
+import app.kod.field.data.Offline
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.ktor.client.plugins.HttpRequestTimeoutException
@@ -58,8 +59,12 @@ class AccountViewModel(private val repository: AccountRepository) : ViewModel() 
                         _screen.value = AccountScreen.SignedOut
                     }
                     SessionStatus.Initializing -> _screen.value = AccountScreen.Loading
-                    // The stored session couldn't be refreshed (usually no connection). The client keeps retrying.
-                    is SessionStatus.RefreshFailure -> _screen.value = AccountScreen.LoadFailed(AccountError.Network)
+                    // The stored session couldn't be refreshed (usually no connection). The client keeps
+                    // retrying; meanwhile the app works from what's saved on the phone.
+                    is SessionStatus.RefreshFailure -> {
+                        loadJob?.cancel()
+                        loadJob = viewModelScope.launch { openOffline(userId = null) }
+                    }
                 }
             }
         }
@@ -116,9 +121,11 @@ class AccountViewModel(private val repository: AccountRepository) : ViewModel() 
         _newInviteCode.value = null
     }
 
+    /** Signs out and wipes this phone's copy, including changes not sent yet (the screen warns first). */
     fun signOut() = submit {
         _newInviteCode.value = null
         repository.signOut()
+        Offline.clear()
     }
 
     private fun loadMembership() {
@@ -129,13 +136,33 @@ class AccountViewModel(private val repository: AccountRepository) : ViewModel() 
                 _screen.value = if (membership == null) {
                     AccountScreen.NeedsCompany(repository.currentEmail().orEmpty())
                 } else {
-                    AccountScreen.Ready(membership, repository.members(membership.companyId))
+                    val members = repository.members(membership.companyId)
+                    Offline.store.saveMembership(membership, members, onNewUser = { Offline.clear() })
+                    AccountScreen.Ready(membership, members)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _screen.value = AccountScreen.LoadFailed(e.toAccountError())
+                val error = e.toAccountError()
+                if (error == AccountError.Network) {
+                    openOffline(repository.currentUserId())
+                } else {
+                    _screen.value = AccountScreen.LoadFailed(error)
+                }
             }
+        }
+    }
+
+    /**
+     * Opens with the membership saved at the last online start, if it's this user's ([userId] null:
+     * the session's user isn't known, so the saved one is used). Otherwise there's nothing to show.
+     */
+    private suspend fun openOffline(userId: String?) {
+        val saved = Offline.store.membership()?.takeIf { userId == null || it.first.userId == userId }
+        _screen.value = if (saved != null) {
+            AccountScreen.Ready(saved.first, saved.second)
+        } else {
+            AccountScreen.LoadFailed(AccountError.Network)
         }
     }
 

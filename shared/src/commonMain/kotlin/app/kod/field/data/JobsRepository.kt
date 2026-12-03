@@ -41,7 +41,6 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
-import kotlin.uuid.Uuid
 
 /** What the live connection reports. */
 sealed interface LiveEvent {
@@ -120,26 +119,33 @@ class JobsRepository(private val client: SupabaseClient) {
             .decodeList<ChecklistRow>()
             .map { ChecklistItem(it.id, it.jobId, it.text, it.done, it.position) }
 
-    suspend fun addChecklistItem(jobId: String, text: String, position: Int) {
-        client.from("checklist_items").insert(
+    /** [id] is made on the phone, so sending the same item twice saves it once. */
+    suspend fun addChecklistItem(id: String, jobId: String, text: String, position: Int) {
+        client.from("checklist_items").upsert(
             buildJsonObject {
+                put("id", id)
                 put("job_id", jobId)
                 put("text", text.trim())
                 put("position", position)
             },
-        )
+        ) {
+            onConflict = "id"
+            ignoreDuplicates = true
+        }
     }
 
     suspend fun deleteChecklistItem(id: String) {
         client.from("checklist_items").delete { filter { eq("id", id) } }
     }
 
-    suspend fun setChecklistItemDone(id: String, done: Boolean) {
+    /** [changedAt] is when the user ticked it (server time); a newer change on the server wins. */
+    suspend fun setChecklistItemDone(id: String, done: Boolean, changedAt: Instant) {
         client.postgrest.rpc(
             "set_checklist_item_done",
             buildJsonObject {
                 put("item_id", id)
                 put("is_done", done)
+                put("changed_at", changedAt.toString())
             },
         )
     }
@@ -174,34 +180,34 @@ class JobsRepository(private val client: SupabaseClient) {
     private class SignedLink(val url: String, val expires: Instant)
 
     /**
-     * Uploads a JPEG to the job's folder (`<company>/<job>/<random>.jpg`, which the storage policies
-     * check) and records it. If recording fails, the file is removed again.
+     * Uploads a photo's file to [path] (`<company>/<job>/<photo id>.jpg`, which the storage
+     * policies check). The caller treats "already exists" as a repeat of an upload that worked.
      */
-    suspend fun addPhoto(companyId: String, jobId: String, kind: PhotoKind, jpeg: ByteArray) {
-        val path = "$companyId/$jobId/${Uuid.random()}.jpg"
+    suspend fun uploadPhoto(path: String, jpeg: ByteArray) {
         photoBucket().upload(path, jpeg) {
             contentType = ContentType.Image.JPEG
             upsert = false
         }
-        try {
-            client.from("photos").insert(
-                buildJsonObject {
-                    put("job_id", jobId)
-                    put("kind", kind.key)
-                    put("storage_path", path)
-                },
-            )
-        } catch (e: Exception) {
-            withContext(NonCancellable) { runCatching { photoBucket().delete(path) } }
-            throw e
-        }
+    }
+
+    /** Records an uploaded photo under the id the phone gave it. Recording it twice saves it once. */
+    suspend fun recordPhoto(id: String, jobId: String, kind: PhotoKind, path: String) {
+        client.postgrest.rpc(
+            "add_photo",
+            buildJsonObject {
+                put("photo_id", id)
+                put("job_id", jobId)
+                put("kind", kind.key)
+                put("storage_path", path)
+            },
+        )
     }
 
     /** Owners only. Removes the record first, so a failed file delete never leaves a broken photo. */
-    suspend fun deletePhoto(photo: Photo) {
-        client.from("photos").delete { filter { eq("id", photo.id) } }
+    suspend fun deletePhoto(id: String, path: String) {
+        client.from("photos").delete { filter { eq("id", id) } }
         try {
-            photoBucket().delete(photo.path)
+            photoBucket().delete(path)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -216,8 +222,8 @@ class JobsRepository(private val client: SupabaseClient) {
             .decodeList<SignatureRow>()
             .map { Signature(it.jobId, it.signerName, SignaturePath.decode(it.strokes), it.aspect, Instant.parse(it.signedAt)) }
 
-    /** Saves the client's signature, replacing any earlier one. */
-    suspend fun saveSignature(jobId: String, signerName: String, strokes: String, aspect: Float) {
+    /** Saves the client's signature, unless a newer one ([signedAt], server time) is already saved. */
+    suspend fun saveSignature(jobId: String, signerName: String, strokes: String, aspect: Float, signedAt: Instant) {
         client.postgrest.rpc(
             "save_signature",
             buildJsonObject {
@@ -225,9 +231,13 @@ class JobsRepository(private val client: SupabaseClient) {
                 put("signer_name", signerName.trim())
                 put("strokes", strokes)
                 put("aspect", aspect)
+                put("signed_at", signedAt.toString())
             },
         )
     }
+
+    /** The server's clock, to correct the times queued changes carry. */
+    suspend fun serverNow(): Instant = Instant.parse(client.postgrest.rpc("server_now").decodeAs<String>())
 
     private fun photoBucket() = client.storage.from(PHOTO_BUCKET)
 

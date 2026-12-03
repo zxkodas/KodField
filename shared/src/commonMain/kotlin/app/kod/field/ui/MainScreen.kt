@@ -1,7 +1,5 @@
 package app.kod.field.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
@@ -71,6 +68,18 @@ fun MainScreen(
     val snackbar = remember { SnackbarHostState() }
     // Keeps each screen's saved state (scroll position, typed text) while another one is on top.
     val screens = rememberSaveableStateHolder()
+    var showRefused by remember { mutableStateOf(false) }
+    var confirmSignOut by remember { mutableStateOf<Int?>(null) }
+
+    // Tell once when the server refuses something; the top bar keeps showing it until dismissed.
+    val refusedCount = state.sync.refused.sumOf { it.items.size }
+    var seenRefused by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(refusedCount) {
+        if (refusedCount == 0) showRefused = false
+        val more = refusedCount > seenRefused
+        seenRefused = refusedCount
+        if (more) snackbar.showSnackbar("Some changes weren't saved. Tap \"not saved\" at the top to see why.")
+    }
 
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -165,7 +174,7 @@ fun MainScreen(
                     Header(
                         company = membership.companyName,
                         subtitle = "${membership.displayName} · ${membership.role.label()}",
-                        live = state.live,
+                        indicator = { SyncIndicator(state.live, state.sync, onOpenRefused = { showRefused = true }) },
                     )
                     PrimaryTabRow(selectedTabIndex = tabs.indexOf(tab)) {
                         tabs.forEachIndexed { index, item ->
@@ -207,15 +216,32 @@ fun MainScreen(
                     contentPadding = padding,
                     onCreateInvite = onCreateInvite,
                     onDismissInvite = onDismissInvite,
-                    onSignOut = onSignOut,
+                    onSignOut = {
+                        val unsent = state.sync.waiting + state.sync.refused.sumOf { it.items.size }
+                        if (unsent > 0) confirmSignOut = unsent else onSignOut()
+                    },
                 )
             }
         }
     }
+
+    if (showRefused && state.sync.refused.isNotEmpty()) {
+        RefusedDialog(state.sync.refused, onDiscard = jobsVm::dismissRefused, onClose = { showRefused = false })
+    }
+    confirmSignOut?.let { unsent ->
+        SignOutWarning(
+            waiting = unsent,
+            onSignOut = {
+                confirmSignOut = null
+                onSignOut()
+            },
+            onCancel = { confirmSignOut = null },
+        )
+    }
 }
 
 @Composable
-private fun Header(company: String, subtitle: String, live: Boolean) {
+private fun Header(company: String, subtitle: String, indicator: @Composable () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -224,28 +250,9 @@ private fun Header(company: String, subtitle: String, live: Boolean) {
             Text(company, style = MaterialTheme.typography.titleLarge)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        LiveIndicator(live)
+        indicator()
     }
 }
-
-/** A dot that says whether changes from other phones arrive right now. */
-@Composable
-private fun LiveIndicator(live: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(
-            Modifier
-                .size(8.dp)
-                .background(if (live) LiveGreen else MaterialTheme.colorScheme.outline, CircleShape),
-        )
-        Text(
-            if (live) "Live" else "Offline",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-private val LiveGreen = androidx.compose.ui.graphics.Color(0xFF2E9D57)
 
 /** A full-screen form with a back button and a title, used by the editors. */
 @Composable

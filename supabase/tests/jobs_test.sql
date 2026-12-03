@@ -137,8 +137,8 @@ delete from public.clients where id = pg_temp.id('c1');
 select lives_ok(format($$ select public.set_job_status(%L, 'on_the_way') $$, pg_temp.id('j1')), 'a worker can move their job forward');
 select is((select status::text from public.jobs where id = pg_temp.id('j1')), 'on_the_way', 'the new status is saved');
 select lives_ok(format($$ select public.set_job_status(%L, 'on_the_way') $$, pg_temp.id('j1')), 'setting the same status again does nothing');
-select throws_ok(format($$ select public.set_job_status(%L, 'scheduled') $$, pg_temp.id('j1')),
-  'P0001', 'status_invalid', 'the status cannot move backwards');
+select is(public.set_job_status(pg_temp.id('j1'), 'scheduled')::text, 'on_the_way',
+  'a move to an earlier status does nothing and returns the current status');
 select throws_ok(format($$ select public.set_job_status(%L, 'cancelled') $$, pg_temp.id('j1')),
   'P0001', 'not_owner', 'workers cannot cancel jobs');
 select throws_ok(format($$ select public.set_job_status(%L, 'on_the_way') $$, pg_temp.id('j2')),
@@ -147,7 +147,7 @@ select throws_ok(format($$ select public.set_job_status(%L, 'on_the_way') $$, pg
   'P0001', 'job_not_found', 'workers cannot change another company''s job');
 select lives_ok(format($$ select public.set_job_status(%L, 'done') $$, pg_temp.id('j1')), 'steps can be skipped going forward');
 select throws_ok(format($$ select public.set_job_status(%L, 'in_progress') $$, pg_temp.id('j1')),
-  'P0001', 'status_invalid', 'done is final');
+  'P0001', 'job_closed', 'done is final');
 
 -- What the failed writes above left behind -------------------------------------------------
 reset role;
@@ -165,9 +165,9 @@ select throws_ok(format($$ update public.jobs set status = 'in_progress' where i
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a1');
 select lives_ok(format($$ select public.set_job_status(%L, 'cancelled') $$, pg_temp.id('j2')), 'the owner can cancel a job');
 select throws_ok(format($$ select public.set_job_status(%L, 'on_the_way') $$, pg_temp.id('j2')),
-  'P0001', 'status_invalid', 'cancelled is final');
+  'P0001', 'job_closed', 'cancelled is final');
 select throws_ok(format($$ select public.set_job_status(%L, 'cancelled') $$, pg_temp.id('j1')),
-  'P0001', 'status_invalid', 'a done job cannot be cancelled');
+  'P0001', 'job_closed', 'a done job cannot be cancelled');
 update public.jobs set assigned_to = '00000000-0000-0000-0000-0000000000a2' where id = pg_temp.id('j3');
 update public.jobs set assigned_to = '00000000-0000-0000-0000-0000000000a3' where id = pg_temp.id('j1');
 

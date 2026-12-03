@@ -136,23 +136,41 @@ private val ThumbnailShape: Modifier
 
 @Composable
 private fun Thumbnail(photo: Photo, onClick: () -> Unit) {
-    PhotoImage(
-        photo = photo,
-        contentScale = ContentScale.Crop,
-        modifier = ThumbnailShape.clickable(onClick = onClick),
-    )
+    Box {
+        PhotoImage(
+            photo = photo,
+            contentScale = ContentScale.Crop,
+            modifier = ThumbnailShape.clickable(onClick = onClick),
+        )
+        if (photo.waiting) {
+            Text(
+                "Waiting",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(4.dp)
+                    .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
+                    .padding(horizontal = 4.dp, vertical = 1.dp),
+            )
+        }
+    }
 }
 
 /**
  * Signed links change on every visit, so images are cached by their file path instead: a photo
- * downloads once.
+ * downloads once, and shows without a connection after that. A photo still waiting to upload
+ * shows from its file on the phone; once uploaded, its image is put in the cache under the same
+ * path. Without a signed link (offline), any web address works as a stand-in, because the cache is
+ * checked first.
  */
 @Composable
 private fun PhotoImage(photo: Photo, contentScale: ContentScale, modifier: Modifier) {
     val context = LocalPlatformContext.current
-    val request = remember(photo.path, photo.url) {
+    val data = photo.localFile?.let { "file://$it" } ?: photo.url ?: "https://offline.invalid/${photo.path}"
+    val request = remember(photo.path, data) {
         ImageRequest.Builder(context)
-            .data(photo.url)
+            .data(data)
             .memoryCacheKey(photo.path)
             .diskCacheKey(photo.path)
             .build()

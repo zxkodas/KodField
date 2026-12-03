@@ -6,6 +6,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
 /**
@@ -50,6 +52,8 @@ val generateSupabaseConfig = tasks.register<GenerateSupabaseConfig>("generateSup
 
 kotlin {
     jvmToolchain(17)
+    // Room's generated database constructor is an expect object.
+    compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
 
     android {
         namespace = "app.kod.field.shared"
@@ -88,6 +92,8 @@ kotlin {
                 implementation(libs.filekit.dialogs.compose)
                 implementation(libs.coil.compose)
                 implementation(libs.coil.network.ktor3)
+                implementation(libs.room.runtime)
+                implementation(libs.sqlite.bundled)
             }
         }
         androidMain.dependencies {
@@ -100,4 +106,15 @@ kotlin {
             implementation(kotlin("test"))
         }
     }
+}
+
+// The local database's schema, kept in git so later versions can write migrations against it.
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
+dependencies {
+    add("kspAndroid", libs.room.compiler)
+    add("kspIosArm64", libs.room.compiler)
+    add("kspIosSimulatorArm64", libs.room.compiler)
 }

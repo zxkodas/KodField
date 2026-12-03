@@ -33,6 +33,8 @@ class AccountRepository(private val client: SupabaseClient) {
 
     fun currentEmail(): String? = client.auth.currentUserOrNull()?.email
 
+    fun currentUserId(): String? = client.auth.currentUserOrNull()?.id
+
     /** Returns true when the account is ready to use, false when the email must be confirmed first. */
     suspend fun signUp(email: String, password: String): Boolean {
         client.auth.signUpWith(Email) {

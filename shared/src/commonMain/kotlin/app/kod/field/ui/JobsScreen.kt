@@ -199,6 +199,13 @@ private fun JobCard(
                     StatusBadge(job.status)
                 }
                 Text(job.title, style = MaterialTheme.typography.titleMedium)
+                if (job.id in state.waitingJobs) {
+                    Text(
+                        "Saved on this phone · waiting to sync",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
+                }
                 val place = listOfNotNull(client?.name, client?.address).joinToString(" · ")
                 if (place.isNotEmpty()) {
                     Text(

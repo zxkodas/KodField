@@ -13,7 +13,7 @@ import app.kod.field.account.AccountScreen
 import app.kod.field.account.AccountViewModel
 import app.kod.field.data.AccountRepository
 import app.kod.field.data.Backend
-import app.kod.field.data.JobsRepository
+import app.kod.field.data.Offline
 import app.kod.field.jobs.JobsViewModel
 import app.kod.field.ui.AuthScreen
 import app.kod.field.ui.CenteredProgress
@@ -58,7 +58,7 @@ private fun AccountFlow() {
         is AccountScreen.Ready -> MainScreen(
             // One per signed-in user, so switching accounts never shows the previous user's jobs.
             jobsVm = viewModel(key = "jobs-${s.membership.userId}") {
-                JobsViewModel(JobsRepository(Backend.client), s.membership, s.members)
+                JobsViewModel(Offline.engine(s.membership), s.members)
             },
             accountForm = form,
             newInviteCode = newInviteCode,

@@ -13,13 +13,18 @@ enum class PhotoKind(val key: String, val label: String) {
     }
 }
 
-/** A job photo. [url] is a short-lived signed link to the private file. */
+/**
+ * A job photo. [url] is a short-lived signed link to the private file. A photo taken on this phone
+ * that is still [waiting] to upload shows from its [localFile].
+ */
 data class Photo(
     val id: String,
     val jobId: String,
     val kind: PhotoKind,
     val path: String,
     val url: String?,
+    val localFile: String? = null,
+    val waiting: Boolean = false,
 )
 
 /** The client's signature: the drawn lines, see [SignaturePath]. */
