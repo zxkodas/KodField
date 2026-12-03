@@ -52,8 +52,8 @@ Built on what Kod Weather already uses (Ktor, kotlinx.serialization, coroutines,
 | Backend | Supabase: Postgres, Auth, Realtime, Storage, Edge Functions | Its Kotlin client (`supabase-kt`) works on both platforms and uses Ktor underneath. Free tier is enough |
 | Local database | Room (multiplatform) | Offline mode; Room is also a skill Android clients ask for |
 | Navigation and dependency injection | Compose Multiplatform navigation, Koin | Both support multiplatform |
-| Photos | A multiplatform file picker library (pick one in M3) or `expect`/`actual` code per platform | Camera and gallery on both |
-| Signature | Drawn on a Compose `Canvas` | Shared code, no library |
+| Photos | FileKit (camera, gallery, compression) and Coil to show them, files in a private Storage bucket | Camera and gallery on both; picked in M3 |
+| Signature | Drawn on a Compose `Canvas`, saved as SVG-style path data in the database | Shared code, no library; small, and sharp in the PDF report |
 | PDF | Per platform: `PdfDocument` on Android, `UIGraphicsPDFRenderer` on iOS | Neither has a shared PDF API |
 | Map | Decide in M6: MapLibre for Compose, or an "open in Maps" button only | Avoid a Google Maps API key if we can |
 | Push | Firebase Cloud Messaging (Android only in v1), sent by a Supabase Edge Function | |
@@ -71,7 +71,7 @@ Pin versions at setup to the latest stable releases and record them in `gradle/l
 - `jobs`: id, company id, client id, assigned worker, title, description, scheduled time window, status, public tracking token, updated at
 - `checklist_items`: id, job id, text, done
 - `photos`: id, job id, kind (`before` | `after`), storage path
-- `signatures`: job id, storage path, signer's name, signed at
+- `signatures`: job id, signer's name, the drawn lines as path data, pad proportions, signed at
 - `quotes`: id, job id, line items, total, status
 
 **Security:** Postgres row-level security on every table, so a member only ever sees their own company's rows and a worker only sees jobs assigned to them. The tracking page only gets the single job that matches its token. This gets tests of its own, because it's the part clients can't see and that matters most.
@@ -117,6 +117,8 @@ Design pass, Spanish and English, a made-up demo company with realistic data, a 
 
 **M8: iOS**
 On the friend's Mac: build, run in the simulator, fix iOS-only issues, record a video.
+The iOS app needs `NSCameraUsageDescription` in its Info.plist for "Take photo".
+
 *Done when:* the main flows work in the simulator and there's a recording.
 Tip: if the repo is public, GitHub Actions' macOS runners can compile the iOS app on every push at no cost. That catches most iOS errors before you need the Mac.
 

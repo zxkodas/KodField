@@ -6,6 +6,7 @@ import app.kod.field.data.JobsRepository
 import app.kod.field.data.LiveEvent
 import app.kod.field.data.Member
 import app.kod.field.data.Membership
+import app.kod.field.data.Role
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.CancellationException
@@ -20,12 +21,19 @@ import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class JobsState(
     val loading: Boolean = true,
     val jobs: List<Job> = emptyList(),
     val clients: List<Client> = emptyList(),
     val members: List<Member> = emptyList(),
+    val checklist: List<ChecklistItem> = emptyList(),
+    val photos: List<Photo> = emptyList(),
+    val signatures: List<Signature> = emptyList(),
+    /** Photos being compressed and uploaded, shown as placeholders until they arrive. */
+    val uploads: List<PhotoUpload> = emptyList(),
     /** The last load failed; the list shows what was loaded before. */
     val loadError: JobError? = null,
     /** True while live updates are connected. */
@@ -36,7 +44,13 @@ data class JobsState(
     fun client(id: String): Client? = clients.firstOrNull { it.id == id }
     fun member(userId: String?): Member? = userId?.let { id -> members.firstOrNull { it.userId == id } }
     fun job(id: String): Job? = jobs.firstOrNull { it.id == id }
+    fun checklistOf(jobId: String): List<ChecklistItem> = checklist.filter { it.jobId == jobId }
+    fun photosOf(jobId: String, kind: PhotoKind): List<Photo> = photos.filter { it.jobId == jobId && it.kind == kind }
+    fun uploadsOf(jobId: String, kind: PhotoKind): Int = uploads.count { it.jobId == jobId && it.kind == kind }
+    fun signatureOf(jobId: String): Signature? = signatures.firstOrNull { it.jobId == jobId }
 }
+
+data class PhotoUpload(val id: Long, val jobId: String, val kind: PhotoKind)
 
 /** State of the client or job form being saved. */
 data class EditorState(val busy: Boolean = false, val error: JobError? = null)
@@ -107,11 +121,16 @@ class JobsViewModel(
         }
     }
 
-    fun saveJob(id: String?, draft: JobDraft, onSaved: () -> Unit) {
+    /** [onSaved] gets the job's id (the new one when creating). */
+    fun saveJob(id: String?, draft: JobDraft, onSaved: (String) -> Unit) {
         draft.validate()?.let { return editorFailed(it) }
-        saveWith({ onSaved() }) {
-            if (id == null) repository.createJob(draft) else repository.updateJob(id, draft)
-            null
+        saveWith(onSaved) {
+            if (id == null) {
+                repository.createJob(draft)
+            } else {
+                repository.updateJob(id, draft)
+                id
+            }
         }
     }
 
@@ -121,12 +140,93 @@ class JobsViewModel(
             data.update { it.copy(message = JobError.StatusInvalid) }
             return
         }
-        data.update { state ->
-            state.copy(jobs = state.jobs.map { if (it.id == job.id) it.copy(status = target) else it })
+        optimistic(
+            change = { state -> state.copy(jobs = state.jobs.map { if (it.id == job.id) it.copy(status = target) else it }) },
+            call = { repository.setStatus(job.id, target) },
+        )
+    }
+
+    fun setItemDone(job: Job, item: ChecklistItem, done: Boolean) {
+        if (!Checklist.canTick(membership.role == Role.Owner, membership.userId, job)) {
+            data.update { it.copy(message = JobError.JobClosed) }
+            return
         }
+        optimistic(
+            change = { state ->
+                state.copy(checklist = state.checklist.map { if (it.id == item.id) it.copy(done = done) else it })
+            },
+            call = { repository.setChecklistItemDone(item.id, done) },
+        )
+    }
+
+    /** Owners only. Returns false when the text is invalid, so the field keeps what was typed. */
+    fun addItem(jobId: String, text: String): Boolean {
+        Checklist.validate(text)?.let { error ->
+            data.update { it.copy(message = error) }
+            return false
+        }
+        val position = Checklist.nextPosition(data.value.checklistOf(jobId))
+        optimistic(change = { it }, call = { repository.addChecklistItem(jobId, text, position) }, reloadAfter = true)
+        return true
+    }
+
+    fun deleteItem(item: ChecklistItem) = optimistic(
+        change = { state -> state.copy(checklist = state.checklist.filterNot { it.id == item.id }) },
+        call = { repository.deleteChecklistItem(item.id) },
+    )
+
+    /**
+     * Uploads a photo in the background; [readJpeg] compresses the picked file. A placeholder shows
+     * until it's saved, and the upload carries on if the user leaves the job.
+     */
+    fun addPhoto(job: Job, kind: PhotoKind, readJpeg: suspend () -> ByteArray) {
+        if (!JobRules.canWorkOn(membership.role, membership.userId, job)) {
+            data.update { it.copy(message = JobError.JobClosed) }
+            return
+        }
+        val upload = PhotoUpload(nextUploadId++, job.id, kind)
+        data.update { it.copy(uploads = it.uploads + upload) }
         viewModelScope.launch {
             try {
-                repository.setStatus(job.id, target)
+                repository.addPhoto(membership.companyId, job.id, kind, readJpeg())
+                load()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val error = e.toJobError()
+                data.update { it.copy(message = if (error == JobError.Unknown) JobError.PhotoFailed else error) }
+            } finally {
+                data.update { it.copy(uploads = it.uploads - upload) }
+            }
+        }
+    }
+
+    /** Owners only. */
+    fun deletePhoto(photo: Photo) = optimistic(
+        change = { state -> state.copy(photos = state.photos.filterNot { it.id == photo.id }) },
+        call = { repository.deletePhoto(photo) },
+    )
+
+    /** [aspect] is the pad's width divided by its height. */
+    fun saveSignature(job: Job, signerName: String, strokes: List<List<Point>>, aspect: Float, onSaved: () -> Unit) {
+        if (!JobRules.canWorkOn(membership.role, membership.userId, job)) return editorFailed(JobError.JobClosed)
+        SignaturePath.validate(signerName, strokes)?.let { return editorFailed(it) }
+        saveWith({ onSaved() }) { repository.saveSignature(job.id, signerName, SignaturePath.encode(strokes), aspect.coerceIn(0.2f, 5f)) }
+    }
+
+    private var nextUploadId = 0L
+
+    /**
+     * Shows [change] right away, then makes [call]. If the server refuses, the error is shown and
+     * the lists reload, which undoes the change. Successful calls also reach every phone (this
+     * one included) through the live connection.
+     */
+    private fun optimistic(change: (JobsState) -> JobsState, call: suspend () -> Unit, reloadAfter: Boolean = false) {
+        data.update(change)
+        viewModelScope.launch {
+            try {
+                call()
+                if (reloadAfter) reloads.trySend(Unit)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -136,13 +236,28 @@ class JobsViewModel(
         }
     }
 
-    private suspend fun load() {
+    /** One load at a time, so an older result never overwrites a newer one. */
+    private val loadLock = Mutex()
+
+    private suspend fun load() = loadLock.withLock {
         try {
             val jobs = repository.jobs()
             val clients = repository.clients()
             val members = repository.members(membership.companyId)
+            val checklist = repository.checklist()
+            val photos = repository.photos()
+            val signatures = repository.signatures()
             data.update {
-                it.copy(loading = false, jobs = jobs, clients = clients, members = members, loadError = null)
+                it.copy(
+                    loading = false,
+                    jobs = jobs,
+                    clients = clients,
+                    members = members,
+                    checklist = checklist,
+                    photos = photos,
+                    signatures = signatures,
+                    loadError = null,
+                )
             }
         } catch (e: CancellationException) {
             throw e

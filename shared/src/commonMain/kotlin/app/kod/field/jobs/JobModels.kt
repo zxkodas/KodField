@@ -1,5 +1,6 @@
 package app.kod.field.jobs
 
+import app.kod.field.data.Role
 import kotlin.time.Instant
 
 data class Client(
@@ -19,6 +20,36 @@ data class Job(
     val end: Instant,
     val status: JobStatus,
 )
+
+data class ChecklistItem(
+    val id: String,
+    val jobId: String,
+    val text: String,
+    val done: Boolean,
+    val position: Int,
+)
+
+/** Checklist rules that mirror the database. */
+object Checklist {
+    const val MAX_TEXT = 200
+
+    fun validate(text: String): JobError? =
+        if (text.trim().length in 1..MAX_TEXT) null else JobError.InvalidItemText
+
+    /** New items go at the end. */
+    fun nextPosition(items: List<ChecklistItem>): Int = (items.maxOfOrNull { it.position } ?: -1) + 1
+
+    /** "2/5", or null when the job has no checklist. */
+    fun progress(items: List<ChecklistItem>): String? =
+        if (items.isEmpty()) null else "${items.count { it.done }}/${items.size}"
+
+    /** True when every item is ticked (or there are none). */
+    fun isComplete(items: List<ChecklistItem>): Boolean = items.all { it.done }
+
+    /** Whether this user may tick items on this job. The database checks the same. */
+    fun canTick(isOwner: Boolean, userId: String, job: Job): Boolean =
+        JobRules.canWorkOn(if (isOwner) Role.Owner else Role.Worker, userId, job)
+}
 
 /** What the client form sends. Blank optional fields are saved as empty (null). */
 data class ClientDraft(val name: String, val phone: String, val address: String) {

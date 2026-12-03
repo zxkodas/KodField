@@ -64,10 +64,9 @@ fun MainScreen(
     val tabs = if (isOwner) Tab.entries else listOf(Tab.Jobs, Tab.Team)
     var tabIndex by rememberSaveable { mutableIntStateOf(0) }
     val tab = tabs[tabIndex.coerceIn(tabs.indices)]
-    // What is open over the tabs: "job:new", "job:<id>", "client:new", "client:<id>", or null.
-    var route by rememberSaveable { mutableStateOf<String?>(null) }
-    // Where to go after saving a new client: back to the job form if that's where it was opened.
-    var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
+    // Screens open over the tabs, as a back stack joined by "|" so it survives rotation.
+    var stackText by rememberSaveable { mutableStateOf("") }
+    val stack = stackText.split("|").filter { it.isNotEmpty() }
     val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(state.message) {
@@ -77,39 +76,75 @@ fun MainScreen(
         }
     }
 
-    fun open(newRoute: String?) {
+    fun setStack(routes: List<String>) {
         jobsVm.resetEditor()
-        route = newRoute
+        stackText = routes.joinToString("|")
     }
+    fun push(route: String) = setStack(stack + route)
+    fun pop() = setStack(stack.dropLast(1))
+    fun replaceTop(route: String) = setStack(stack.dropLast(1) + route)
 
-    val current = route
+    // Routes: "detail:<job id>", "sign:<job id>", "job:<job id>" or "job:new" (form), "client:<id>" or
+    // "client:new".
+    val current = stack.lastOrNull()
     if (current != null) {
         val (kind, id) = current.split(":", limit = 2).let { it[0] to it[1].takeIf { id -> id != "new" } }
-        val close = {
-            open(returnTo)
-            returnTo = null
-        }
-        BackHandler(onBack = close)
+        BackHandler(onBack = ::pop)
         Box(Modifier.fillMaxSize()) {
             when (kind) {
+                "detail" -> {
+                    val job = id?.let { state.job(it) }
+                    if (job == null) {
+                        // Gone (reassigned or deleted) or not loaded yet.
+                        EditorPage(title = "Job", onBack = ::pop) {
+                            if (state.loading) CenteredProgress() else EmptyMessage("This job is no longer available.")
+                        }
+                    } else {
+                        JobDetail(
+                            state = state,
+                            job = job,
+                            role = membership.role,
+                            userId = membership.userId,
+                            onEdit = { push("job:${job.id}") },
+                            onSetStatus = jobsVm::setStatus,
+                            onSetItemDone = jobsVm::setItemDone,
+                            onAddItem = jobsVm::addItem,
+                            onDeleteItem = jobsVm::deleteItem,
+                            onAddPhoto = jobsVm::addPhoto,
+                            onDeletePhoto = jobsVm::deletePhoto,
+                            onSign = { push("sign:${job.id}") },
+                            onBack = ::pop,
+                        )
+                    }
+                }
+                "sign" -> {
+                    val job = id?.let { state.job(it) }
+                    if (job == null) {
+                        EditorPage(title = "Client signature", onBack = ::pop) { EmptyMessage("This job is no longer available.") }
+                    } else {
+                        SignaturePad(
+                            job = job,
+                            clientName = state.client(job.clientId)?.name,
+                            editor = editor,
+                            onSave = { name, strokes, aspect -> jobsVm.saveSignature(job, name, strokes, aspect, ::pop) },
+                            onBack = ::pop,
+                        )
+                    }
+                }
                 "job" -> JobEditor(
                     state = state,
                     job = id?.let { state.job(it) },
                     editor = editor,
-                    userId = membership.userId,
-                    onSave = { draft -> jobsVm.saveJob(id, draft) { open(null) } },
-                    onSetStatus = jobsVm::setStatus,
-                    onAddClient = {
-                        returnTo = current
-                        open("client:new")
-                    },
-                    onBack = close,
+                    // A new job opens its detail page next, where the checklist is added.
+                    onSave = { draft -> jobsVm.saveJob(id, draft) { savedId -> if (id == null) replaceTop("detail:$savedId") else pop() } },
+                    onAddClient = { push("client:new") },
+                    onBack = ::pop,
                 )
                 else -> ClientEditor(
                     client = id?.let { state.client(it) },
                     editor = editor,
-                    onSave = { draft -> jobsVm.saveClient(id, draft) { close() } },
-                    onBack = close,
+                    onSave = { draft -> jobsVm.saveClient(id, draft) { pop() } },
+                    onBack = ::pop,
                 )
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing))
@@ -140,8 +175,8 @@ fun MainScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             when {
-                isOwner && tab == Tab.Jobs -> ExtendedFloatingActionButton(onClick = { open("job:new") }) { Text("New job") }
-                isOwner && tab == Tab.Clients -> ExtendedFloatingActionButton(onClick = { open("client:new") }) { Text("New client") }
+                isOwner && tab == Tab.Jobs -> ExtendedFloatingActionButton(onClick = { push("job:new") }) { Text("New job") }
+                isOwner && tab == Tab.Clients -> ExtendedFloatingActionButton(onClick = { push("client:new") }) { Text("New client") }
                 else -> Unit
             }
         },
@@ -152,11 +187,11 @@ fun MainScreen(
                 role = membership.role,
                 userId = membership.userId,
                 contentPadding = padding,
-                onOpenJob = { open("job:${it.id}") },
+                onOpenJob = { push("detail:${it.id}") },
                 onSetStatus = jobsVm::setStatus,
                 onRetry = jobsVm::refresh,
             )
-            Tab.Clients -> ClientsScreen(state, padding) { open("client:${it.id}") }
+            Tab.Clients -> ClientsScreen(state, padding) { push("client:${it.id}") }
             Tab.Team -> TeamScreen(
                 membership = membership,
                 members = state.members,

@@ -84,6 +84,10 @@ kotlin {
                 implementation(libs.supabase.realtime)
                 implementation(libs.kotlinx.datetime)
                 implementation(libs.navigationevent.compose)
+                implementation(libs.supabase.storage)
+                implementation(libs.filekit.dialogs.compose)
+                implementation(libs.coil.compose)
+                implementation(libs.coil.network.ktor3)
             }
         }
         androidMain.dependencies {

@@ -1,10 +1,15 @@
 package app.kod.field.data
 
+import app.kod.field.jobs.ChecklistItem
 import app.kod.field.jobs.Client
 import app.kod.field.jobs.ClientDraft
 import app.kod.field.jobs.Job
 import app.kod.field.jobs.JobDraft
 import app.kod.field.jobs.JobStatus
+import app.kod.field.jobs.Photo
+import app.kod.field.jobs.PhotoKind
+import app.kod.field.jobs.Signature
+import app.kod.field.jobs.SignaturePath
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
@@ -16,6 +21,9 @@ import io.github.jan.supabase.realtime.RealtimeChannel
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.postgresChangeFlow
 import io.github.jan.supabase.realtime.realtime
+import io.github.jan.supabase.storage.storage
+import io.ktor.http.ContentType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
@@ -29,7 +37,11 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 /** What the live connection reports. */
 sealed interface LiveEvent {
@@ -77,9 +89,12 @@ class JobsRepository(private val client: SupabaseClient) {
         client.from("clients").update(draft.toJson()) { filter { eq("id", id) } }
     }
 
-    suspend fun createJob(draft: JobDraft) {
-        client.from("jobs").insert(draft.toJson())
-    }
+    /** Returns the new job's id. */
+    suspend fun createJob(draft: JobDraft): String =
+        client.from("jobs")
+            .insert(draft.toJson()) { select(Columns.raw("id")) }
+            .decodeSingle<IdRow>()
+            .id
 
     suspend fun updateJob(id: String, draft: JobDraft) {
         client.from("jobs").update(draft.toJson()) { filter { eq("id", id) } }
@@ -95,14 +110,136 @@ class JobsRepository(private val client: SupabaseClient) {
         )
     }
 
+    /** Every checklist item the user may see, in order. */
+    suspend fun checklist(): List<ChecklistItem> =
+        client.from("checklist_items")
+            .select(Columns.raw("id, job_id, text, done, position")) {
+                order("position", Order.ASCENDING)
+                order("created_at", Order.ASCENDING)
+            }
+            .decodeList<ChecklistRow>()
+            .map { ChecklistItem(it.id, it.jobId, it.text, it.done, it.position) }
+
+    suspend fun addChecklistItem(jobId: String, text: String, position: Int) {
+        client.from("checklist_items").insert(
+            buildJsonObject {
+                put("job_id", jobId)
+                put("text", text.trim())
+                put("position", position)
+            },
+        )
+    }
+
+    suspend fun deleteChecklistItem(id: String) {
+        client.from("checklist_items").delete { filter { eq("id", id) } }
+    }
+
+    suspend fun setChecklistItemDone(id: String, done: Boolean) {
+        client.postgrest.rpc(
+            "set_checklist_item_done",
+            buildJsonObject {
+                put("item_id", id)
+                put("is_done", done)
+            },
+        )
+    }
+
     /**
-     * Live changes to the company's jobs, clients and members, while collected. Each user only gets
-     * the changes their select policies allow. Stopping the collection closes the channel.
+     * Every photo the user may see, oldest first, each with a signed link. Links last an hour and
+     * are reused while they have more than [LINK_MIN_LEFT] left, since the list reloads on every
+     * live change.
+     */
+    suspend fun photos(): List<Photo> {
+        val rows = client.from("photos")
+            .select(Columns.raw("id, job_id, kind, storage_path")) { order("created_at", Order.ASCENDING) }
+            .decodeList<PhotoRow>()
+        val now = Clock.System.now()
+        val missing = rows.map { it.storagePath }.filter { path ->
+            val link = links[path]
+            link == null || link.expires - now < LINK_MIN_LEFT
+        }
+        if (missing.isNotEmpty()) {
+            val expires = now + LINK_LIFETIME
+            photoBucket().createSignedUrls(LINK_LIFETIME, missing)
+                .filter { it.error == null }
+                .forEach { links[it.path] = SignedLink(it.signedURL, expires) }
+        }
+        links.keys.retainAll(rows.mapTo(HashSet()) { it.storagePath })
+        return rows.map { Photo(it.id, it.jobId, PhotoKind.fromKey(it.kind), it.storagePath, links[it.storagePath]?.url) }
+    }
+
+    /** Signed photo links by file path. Only touched by [photos], which the view model never runs twice at once. */
+    private val links = mutableMapOf<String, SignedLink>()
+
+    private class SignedLink(val url: String, val expires: Instant)
+
+    /**
+     * Uploads a JPEG to the job's folder (`<company>/<job>/<random>.jpg`, which the storage policies
+     * check) and records it. If recording fails, the file is removed again.
+     */
+    suspend fun addPhoto(companyId: String, jobId: String, kind: PhotoKind, jpeg: ByteArray) {
+        val path = "$companyId/$jobId/${Uuid.random()}.jpg"
+        photoBucket().upload(path, jpeg) {
+            contentType = ContentType.Image.JPEG
+            upsert = false
+        }
+        try {
+            client.from("photos").insert(
+                buildJsonObject {
+                    put("job_id", jobId)
+                    put("kind", kind.key)
+                    put("storage_path", path)
+                },
+            )
+        } catch (e: Exception) {
+            withContext(NonCancellable) { runCatching { photoBucket().delete(path) } }
+            throw e
+        }
+    }
+
+    /** Owners only. Removes the record first, so a failed file delete never leaves a broken photo. */
+    suspend fun deletePhoto(photo: Photo) {
+        client.from("photos").delete { filter { eq("id", photo.id) } }
+        try {
+            photoBucket().delete(photo.path)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // The record is gone, so nobody sees the photo; at worst an orphan file stays behind.
+        }
+    }
+
+    /** Every signature the user may see. */
+    suspend fun signatures(): List<Signature> =
+        client.from("signatures")
+            .select(Columns.raw("job_id, signer_name, strokes, aspect, signed_at"))
+            .decodeList<SignatureRow>()
+            .map { Signature(it.jobId, it.signerName, SignaturePath.decode(it.strokes), it.aspect, Instant.parse(it.signedAt)) }
+
+    /** Saves the client's signature, replacing any earlier one. */
+    suspend fun saveSignature(jobId: String, signerName: String, strokes: String, aspect: Float) {
+        client.postgrest.rpc(
+            "save_signature",
+            buildJsonObject {
+                put("job_id", jobId)
+                put("signer_name", signerName.trim())
+                put("strokes", strokes)
+                put("aspect", aspect)
+            },
+        )
+    }
+
+    private fun photoBucket() = client.storage.from(PHOTO_BUCKET)
+
+    /**
+     * Live changes to the company's jobs, clients, members, checklists, photos and signatures,
+     * while collected. Each user only gets the changes their select policies allow. Stopping the
+     * collection closes the channel.
      */
     fun companyChanges(companyId: String): Flow<LiveEvent> = channelFlow {
         val channel = client.channel("company-$companyId")
         // The change flows must be set up before subscribing.
-        val changes = listOf("jobs", "clients", "members").map { table ->
+        val changes = listOf("jobs", "clients", "members", "checklist_items", "photos", "signatures").map { table ->
             channel.postgresChangeFlow<PostgresAction>(schema = "public") {
                 this.table = table
                 filter("company_id", FilterOperator.EQ, companyId)
@@ -181,6 +318,35 @@ class JobsRepository(private val client: SupabaseClient) {
     }
 
     @Serializable
+    private data class IdRow(val id: String)
+
+    @Serializable
+    private data class ChecklistRow(
+        val id: String,
+        @SerialName("job_id") val jobId: String,
+        val text: String,
+        val done: Boolean,
+        val position: Int,
+    )
+
+    @Serializable
+    private data class PhotoRow(
+        val id: String,
+        @SerialName("job_id") val jobId: String,
+        val kind: String,
+        @SerialName("storage_path") val storagePath: String,
+    )
+
+    @Serializable
+    private data class SignatureRow(
+        @SerialName("job_id") val jobId: String,
+        @SerialName("signer_name") val signerName: String,
+        val strokes: String,
+        val aspect: Float,
+        @SerialName("signed_at") val signedAt: String,
+    )
+
+    @Serializable
     private data class MemberRow(
         @SerialName("user_id") val userId: String,
         @SerialName("display_name") val displayName: String,
@@ -191,5 +357,8 @@ class JobsRepository(private val client: SupabaseClient) {
         const val JOB_COLUMNS =
             "id, client_id, assigned_to, title, description, scheduled_start, scheduled_end, status"
         const val CLIENT_COLUMNS = "id, name, phone, address"
+        const val PHOTO_BUCKET = "job-photos"
+        val LINK_LIFETIME = 1.hours
+        val LINK_MIN_LEFT = 10.minutes
     }
 }

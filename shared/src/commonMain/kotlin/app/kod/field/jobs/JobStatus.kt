@@ -48,6 +48,13 @@ enum class JobStatus(val key: String, val label: String) {
 }
 
 object JobRules {
+    /**
+     * Whether [userId] may add work to [job] (tick the checklist, add photos, get the signature):
+     * owners always, the assigned worker while the job is open. The database checks the same.
+     */
+    fun canWorkOn(role: Role, userId: String, job: Job): Boolean =
+        role == Role.Owner || (job.assignedTo == userId && !job.status.isFinal)
+
     /** Whether [userId] with [role] may move [job] to [target]. The database checks the same. */
     fun canChangeStatus(role: Role, userId: String, job: Job, target: JobStatus): Boolean {
         if (!job.status.canMoveTo(target)) return false

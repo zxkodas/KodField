@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kod.field.data.Role
+import app.kod.field.jobs.Checklist
 import app.kod.field.jobs.Job
 import app.kod.field.jobs.JobRules
 import app.kod.field.jobs.JobStatus
@@ -43,8 +44,9 @@ import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
 /**
- * The owner's dashboard (every job, filterable by status, tap to edit) or the worker's list (their
- * jobs, with a button for the next step). Both are grouped by day and update live.
+ * The owner's dashboard (every job, filterable by status) or the worker's list (their
+ * jobs, with a button for the next step). Both are grouped by day, update live, and open a job's
+ * detail when tapped.
  */
 @Composable
 fun JobsScreen(
@@ -142,7 +144,7 @@ fun JobsScreen(
                     zone = zone,
                     isOwner = isOwner,
                     nextStep = job.status.next?.takeIf { JobRules.canChangeStatus(role, userId, job, it) },
-                    onClick = if (isOwner) ({ onOpenJob(job) }) else null,
+                    onClick = { onOpenJob(job) },
                     onSetStatus = { onSetStatus(job, it) },
                 )
             }
@@ -157,7 +159,7 @@ private fun JobCard(
     zone: TimeZone,
     isOwner: Boolean,
     nextStep: JobStatus?,
-    onClick: (() -> Unit)?,
+    onClick: () -> Unit,
     onSetStatus: (JobStatus) -> Unit,
 ) {
     val client = state.client(job.clientId)
@@ -167,7 +169,7 @@ private fun JobCard(
             modifier = Modifier
                 .widthIn(max = 640.dp)
                 .fillMaxWidth()
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+                .clickable(onClick = onClick),
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -177,6 +179,14 @@ private fun JobCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
+                    Checklist.progress(state.checklistOf(job.id))?.let {
+                        Text(
+                            "Checklist $it",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(end = 8.dp),
+                        )
+                    }
                     StatusBadge(job.status)
                 }
                 Text(job.title, style = MaterialTheme.typography.titleMedium)
@@ -206,7 +216,12 @@ private fun JobCard(
                     }
                 }
                 if (nextStep != null && !isOwner) {
-                    Button(onClick = { onSetStatus(nextStep) }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    // Finishing with unticked steps goes through the detail page, which asks first.
+                    val needsCheck = nextStep == JobStatus.Done && !Checklist.isComplete(state.checklistOf(job.id))
+                    Button(
+                        onClick = { if (needsCheck) onClick() else onSetStatus(nextStep) },
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    ) {
                         Text(nextStep.actionLabel)
                     }
                 }
