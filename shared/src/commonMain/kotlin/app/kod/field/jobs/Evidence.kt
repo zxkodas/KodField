@@ -1,11 +1,13 @@
 package app.kod.field.jobs
 
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.StringResource
 import kotlin.math.roundToInt
 import kotlin.time.Instant
 
-enum class PhotoKind(val key: String, val label: String) {
-    Before("before", "Before"),
-    After("after", "After"),
+enum class PhotoKind(val key: String, val label: StringResource) {
+    Before("before", Res.string.photo_before),
+    After("after", Res.string.photo_after),
     ;
 
     companion object {

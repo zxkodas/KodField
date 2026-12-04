@@ -26,6 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.kod.field.get
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.stringResource
 import app.kod.field.jobs.Currency
 import app.kod.field.jobs.DocumentState
 import app.kod.field.jobs.EditorState
@@ -141,7 +144,7 @@ fun QuoteEditor(
     // Compared as values, so "25000" and "25.000,00" count as the same price.
     val unchanged = quote != null && form.toDraft(job.id).first?.let { it.copy(notes = it.notes.trim()) } ==
         QuoteDraft(job.id, quote.items, quote.taxRateBp, quote.notes.orEmpty(), quote.validUntil)
-    val title = quote?.label ?: "New quote"
+    val title = quote?.label ?: stringResource(Res.string.quotes_new)
 
     EditorPage(title = title, onBack = onBack) {
         Text(job.title, style = MaterialTheme.typography.titleMedium)
@@ -152,13 +155,13 @@ fun QuoteEditor(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Field(item.description, { v -> updateItem(item.key) { it.copy(description = v) } }, "Item ${index + 1}")
+                    Field(item.description, { v -> updateItem(item.key) { it.copy(description = v) } }, stringResource(Res.string.quote_item, index + 1))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
-                            Field(item.quantity, { v -> updateItem(item.key) { it.copy(quantity = v) } }, "Qty", keyboardType = KeyboardType.Decimal)
+                            Field(item.quantity, { v -> updateItem(item.key) { it.copy(quantity = v) } }, stringResource(Res.string.quote_qty), keyboardType = KeyboardType.Decimal)
                         }
                         Column(Modifier.weight(2f)) {
-                            Field(item.unitPrice, { v -> updateItem(item.key) { it.copy(unitPrice = v) } }, "Unit price (${currency.symbol})", keyboardType = KeyboardType.Decimal)
+                            Field(item.unitPrice, { v -> updateItem(item.key) { it.copy(unitPrice = v) } }, stringResource(Res.string.quote_unit_price, currency.symbol), keyboardType = KeyboardType.Decimal)
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -168,7 +171,7 @@ fun QuoteEditor(
                         Text(amount, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                         if (form.items.size > 1) {
                             TextButton(onClick = { update { f -> f.copy(items = f.items.filter { it.key != item.key }) } }) {
-                                Text("Remove")
+                                Text(stringResource(Res.string.checklist_remove))
                             }
                         }
                     }
@@ -179,25 +182,25 @@ fun QuoteEditor(
             OutlinedButton(
                 onClick = { update { f -> f.copy(items = f.items + ItemForm(f.nextKey, "", "1", ""), nextKey = f.nextKey + 1) } },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Add item") }
+            ) { Text(stringResource(Res.string.quote_add_item)) }
         }
 
-        Text("Tax", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(Res.string.quote_tax), style = MaterialTheme.typography.titleSmall)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = TaxRate.parse(form.tax) == 0, onClick = { update { it.copy(tax = "") } }, label = { Text("None") })
+            FilterChip(selected = TaxRate.parse(form.tax) == 0, onClick = { update { it.copy(tax = "") } }, label = { Text(stringResource(Res.string.quote_tax_none)) })
             FilterChip(
                 selected = TaxRate.parse(form.tax) == TaxRate.COMMON_BP,
                 onClick = { update { it.copy(tax = TaxRate.format(TaxRate.COMMON_BP, currency)) } },
                 label = { Text("21%") },
             )
             Column(Modifier.weight(1f)) {
-                Field(form.tax, { v -> update { it.copy(tax = v) } }, "Tax %", keyboardType = KeyboardType.Decimal)
+                Field(form.tax, { v -> update { it.copy(tax = v) } }, stringResource(Res.string.quote_tax_percent), keyboardType = KeyboardType.Decimal)
             }
         }
 
         val validUntil = LocalDate.parse(form.validUntil)
-        DialogField("Valid until", Schedule.longDate(validUntil), Modifier.fillMaxWidth()) { pickDate = true }
-        Field(form.notes, { v -> update { it.copy(notes = v) } }, "Notes for the client", singleLine = false)
+        DialogField(stringResource(Res.string.pdf_valid_until), Schedule.longDate(validUntil).get(), Modifier.fillMaxWidth()) { pickDate = true }
+        Field(form.notes, { v -> update { it.copy(notes = v) } }, stringResource(Res.string.quote_notes), singleLine = false)
 
         // Live totals from what's typed so far.
         val parsed = form.items.mapNotNull { item ->
@@ -209,33 +212,33 @@ fun QuoteEditor(
         val totals = QuoteMath.totals(parsed, bp)
         HorizontalDivider()
         if (totals.taxCents > 0) {
-            TotalRow("Subtotal", Money.format(totals.subtotalCents, currency))
-            TotalRow("Tax (${TaxRate.format(bp, currency)}%)", Money.format(totals.taxCents, currency))
+            TotalRow(stringResource(Res.string.pdf_subtotal), Money.format(totals.subtotalCents, currency))
+            TotalRow(stringResource(Res.string.pdf_tax_line, TaxRate.format(bp, currency)), Money.format(totals.taxCents, currency))
         }
-        TotalRow("Total", Money.format(totals.totalCents, currency), bold = true)
+        TotalRow(stringResource(Res.string.pdf_total), Money.format(totals.totalCents, currency), bold = true)
 
         (localError ?: editor.error)?.let {
-            Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            Text(it.message.get(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
 
         if (quote != null && unchanged) {
-            Text("Status", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(Res.string.quote_status), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 QuoteStatus.entries.forEach { status ->
-                    FilterChip(selected = quote.status == status, onClick = { onSetStatus(quote, status) }, label = { Text(status.label) })
+                    FilterChip(selected = quote.status == status, onClick = { onSetStatus(quote, status) }, label = { Text(stringResource(status.label)) })
                 }
             }
-            PrimaryButton("Share PDF", documents.busy) { onShare(quote) }
-            OutlinedButton(onClick = { onOpen(quote) }, enabled = !documents.busy, modifier = Modifier.fillMaxWidth()) { Text("Open PDF") }
+            PrimaryButton(stringResource(Res.string.quote_share_pdf), documents.busy) { onShare(quote) }
+            OutlinedButton(onClick = { onOpen(quote) }, enabled = !documents.busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.quote_open_pdf)) }
             documents.error?.let {
-                Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                Text(it.message.get(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
-            TextButton(onClick = { confirmDelete = true }) { Text("Delete quote", color = MaterialTheme.colorScheme.error) }
+            TextButton(onClick = { confirmDelete = true }) { Text(stringResource(Res.string.quote_delete), color = MaterialTheme.colorScheme.error) }
         } else {
-            PrimaryButton(if (quote == null) "Save quote" else "Save changes", editor.busy, ::submit)
+            PrimaryButton(stringResource(if (quote == null) Res.string.quote_save else Res.string.action_save_changes), editor.busy, ::submit)
             if (quote != null) {
                 Text(
-                    "Save your changes to share or open the PDF.",
+                    stringResource(Res.string.quote_save_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -249,15 +252,15 @@ fun QuoteEditor(
     if (confirmDelete && quote != null) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete ${quote.label}?") },
-            text = { Text("The quote is removed for good. Its number isn't used again.") },
+            title = { Text(stringResource(Res.string.quote_delete_title, quote.label)) },
+            text = { Text(stringResource(Res.string.quote_delete_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     onDelete(quote)
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(Res.string.action_delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Keep it") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(Res.string.cancel_dialog_keep)) } },
         )
     }
 }

@@ -14,7 +14,10 @@ import app.kod.field.account.AccountViewModel
 import app.kod.field.data.AccountRepository
 import app.kod.field.data.Backend
 import app.kod.field.data.Offline
+import app.kod.field.get
 import app.kod.field.jobs.JobsViewModel
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.stringResource
 import app.kod.field.ui.AuthScreen
 import app.kod.field.ui.CenteredProgress
 import app.kod.field.ui.FormPage
@@ -67,8 +70,8 @@ private fun AccountFlow() {
             onSignOut = vm::signOut,
         )
         is AccountScreen.LoadFailed -> FormPage {
-            Text(s.error.message, style = MaterialTheme.typography.bodyLarge)
-            PrimaryButton("Try again", busy = false, onClick = vm::retry)
+            Text(s.error.message.get(), style = MaterialTheme.typography.bodyLarge)
+            PrimaryButton(stringResource(Res.string.action_try_again), busy = false, onClick = vm::retry)
         }
     }
 }
@@ -77,9 +80,9 @@ private fun AccountFlow() {
 @Composable
 private fun NotConfigured() {
     FormPage {
-        Text("Kod Field", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(Res.string.app_title), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
         Text(
-            "No backend configured. Add supabase.url and supabase.publishableKey to local.properties and rebuild.",
+            stringResource(Res.string.not_configured),
             style = MaterialTheme.typography.bodyLarge,
         )
     }

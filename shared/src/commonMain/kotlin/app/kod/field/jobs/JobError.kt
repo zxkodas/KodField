@@ -1,51 +1,58 @@
 package app.kod.field.jobs
 
-/** Errors the job and client screens show. Server errors are mapped by the stable keys in the jobs migration. */
-enum class JobError(val message: String) {
-    NotFound("That job is no longer available. It may have been reassigned."),
-    StatusInvalid("That status change isn't allowed. The list has been refreshed."),
-    NotOwner("Only the company owner can do that."),
-    InvalidTitle("Give the job a short title (up to ${JobValidation.MAX_TITLE} characters)."),
-    InvalidDescription("The notes are too long (up to ${JobValidation.MAX_DESCRIPTION} characters)."),
-    InvalidWindow("The job has to end after it starts."),
-    NoClient("Pick a client for the job, or add one first."),
-    InvalidClientName("Give the client a name (up to ${JobValidation.MAX_CLIENT_NAME} characters)."),
-    InvalidPhone("That phone number doesn't look right."),
-    InvalidAddress("The address is too long (up to ${JobValidation.MAX_ADDRESS} characters)."),
-    ClientInvalid("That client can't be used. It may have been removed."),
-    AssigneeInvalid("That person isn't on the team anymore. Pick someone else."),
-    ItemNotFound("That checklist item is no longer there. The list has been refreshed."),
-    JobClosed("This job is finished, so it can't be changed anymore."),
-    InvalidItemText("Checklist items need text (up to ${Checklist.MAX_TEXT} characters)."),
-    JobInvalid("That job is no longer available."),
-    InvalidSignerName("Write the name of the person signing."),
-    EmptySignature("Ask the client to sign in the box first."),
-    InvalidSignature("That signature couldn't be saved. Clear it and sign again."),
-    PhotoFailed("The photo couldn't be saved. Try again."),
-    InvalidItems("A quote needs between 1 and ${Quotes.MAX_ITEMS} items."),
-    InvalidItemDescription("Each item needs a description (up to ${Quotes.MAX_DESCRIPTION} characters)."),
-    InvalidQuantity("Check the quantities: more than 0, with up to 2 decimals."),
-    InvalidUnitPrice("Check the prices: a number like 12.345,67."),
-    InvalidTaxRate("The tax has to be between 0% and 100%."),
-    InvalidQuoteNotes("The notes are too long (up to ${Quotes.MAX_NOTES} characters)."),
-    QuoteNotFound("That quote is no longer there. The list has been refreshed."),
-    InvalidBusinessName("Give the business a name (up to ${CompanyValidation.MAX_NAME} characters)."),
-    InvalidEmail("That email address doesn't look right."),
-    InvalidTaxId("The tax ID is too long (up to ${CompanyValidation.MAX_TAX_ID} characters)."),
-    InvalidCurrency("Pick ARS, USD or EUR."),
-    NotPlaced("Couldn't place this address on the map. You can set the pin."),
-        InvalidPushToken("That phone can't get notifications."),
-        InvalidLogo("That logo couldn't be saved. Pick a PNG or JPEG image and try again."),
-    ReportPhotosMissing("Some photos aren't on this phone yet. Connect to the internet and try again."),
-    PdfFailed("The PDF couldn't be made. Try again."),
-    NoPdfApp("There's no app on this phone that opens PDFs. Use Share instead."),
-    NeedsConnection(
-        "Jobs, clients, quotes and business details need a connection to create or edit. Try again when you're back online.",
-    ),
-    SignedOut("Your session ended. Sign in again."),
-    Network("Can't reach the server. Check your connection and try again."),
-    Unknown("Something went wrong. Try again."),
+import app.kod.field.UiText
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.StringResource
+
+/**
+ * Errors the job and client screens show. Server errors are mapped by the stable keys in the jobs
+ * migration. [text] is the message and [args] its limits, so the text can be shown in any language.
+ */
+enum class JobError(val text: StringResource, val args: List<Any> = emptyList()) {
+    NotFound(Res.string.error_job_not_found),
+    StatusInvalid(Res.string.error_status_invalid),
+    NotOwner(Res.string.error_not_owner),
+    InvalidTitle(Res.string.error_invalid_title, listOf(JobValidation.MAX_TITLE)),
+    InvalidDescription(Res.string.error_invalid_description, listOf(JobValidation.MAX_DESCRIPTION)),
+    InvalidWindow(Res.string.error_invalid_window),
+    NoClient(Res.string.error_no_client),
+    InvalidClientName(Res.string.error_invalid_client_name, listOf(JobValidation.MAX_CLIENT_NAME)),
+    InvalidPhone(Res.string.error_invalid_phone),
+    InvalidAddress(Res.string.error_invalid_address, listOf(JobValidation.MAX_ADDRESS)),
+    ClientInvalid(Res.string.error_client_invalid),
+    AssigneeInvalid(Res.string.error_assignee_invalid),
+    ItemNotFound(Res.string.error_item_not_found),
+    JobClosed(Res.string.error_job_closed),
+    InvalidItemText(Res.string.error_invalid_item_text, listOf(Checklist.MAX_TEXT)),
+    JobInvalid(Res.string.error_job_invalid),
+    InvalidSignerName(Res.string.error_invalid_signer_name),
+    EmptySignature(Res.string.error_empty_signature),
+    InvalidSignature(Res.string.error_invalid_signature),
+    PhotoFailed(Res.string.error_photo_failed),
+    InvalidItems(Res.string.error_invalid_items, listOf(Quotes.MAX_ITEMS)),
+    InvalidItemDescription(Res.string.error_invalid_item_description, listOf(Quotes.MAX_DESCRIPTION)),
+    InvalidQuantity(Res.string.error_invalid_quantity),
+    InvalidUnitPrice(Res.string.error_invalid_unit_price),
+    InvalidTaxRate(Res.string.error_invalid_tax_rate),
+    InvalidQuoteNotes(Res.string.error_invalid_quote_notes, listOf(Quotes.MAX_NOTES)),
+    QuoteNotFound(Res.string.error_quote_not_found),
+    InvalidBusinessName(Res.string.error_invalid_business_name, listOf(CompanyValidation.MAX_NAME)),
+    InvalidEmail(Res.string.error_invalid_email),
+    InvalidTaxId(Res.string.error_invalid_tax_id, listOf(CompanyValidation.MAX_TAX_ID)),
+    InvalidCurrency(Res.string.error_invalid_currency),
+    NotPlaced(Res.string.error_not_placed),
+    InvalidPushToken(Res.string.error_invalid_push_token),
+    InvalidLogo(Res.string.error_invalid_logo),
+    ReportPhotosMissing(Res.string.error_report_photos_missing),
+    PdfFailed(Res.string.error_pdf_failed),
+    NoPdfApp(Res.string.error_no_pdf_app),
+    NeedsConnection(Res.string.error_needs_connection),
+    SignedOut(Res.string.error_signed_out),
+    Network(Res.string.error_network),
+    Unknown(Res.string.error_unknown),
     ;
+
+    val message: UiText get() = UiText(text, args)
 
     companion object {
         private val byKey = listOf(

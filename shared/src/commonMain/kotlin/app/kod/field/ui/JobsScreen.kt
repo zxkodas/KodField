@@ -37,6 +37,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kod.field.data.Role
+import app.kod.field.get
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import app.kod.field.jobs.Checklist
 import app.kod.field.jobs.Job
 import app.kod.field.jobs.JobRules
@@ -70,8 +74,8 @@ fun JobsScreen(
     var showMap by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            SegmentedButton(selected = !showMap, onClick = { showMap = false }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("List") }
-            SegmentedButton(selected = showMap, onClick = { showMap = true }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("Map") }
+            SegmentedButton(selected = !showMap, onClick = { showMap = false }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text(stringResource(Res.string.jobs_list)) }
+            SegmentedButton(selected = showMap, onClick = { showMap = true }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text(stringResource(Res.string.jobs_map)) }
         }
         val below = PaddingValues(bottom = contentPadding.calculateBottomPadding())
         if (showMap) {
@@ -114,12 +118,12 @@ private fun JobsList(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        error.message,
+                        error.message.get(),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = onRetry) { Text("Retry") }
+                    TextButton(onClick = onRetry) { Text(stringResource(Res.string.action_retry)) }
                 }
             }
         }
@@ -135,14 +139,14 @@ private fun JobsList(
                         FilterChip(
                             selected = filter == null,
                             onClick = { filterKey = null },
-                            label = { Text("All ${state.jobs.size}") },
+                            label = { Text(stringResource(Res.string.jobs_filter_all, state.jobs.size)) },
                         )
                     }
                     items(JobStatus.entries) { status ->
                         FilterChip(
                             selected = filter == status,
                             onClick = { filterKey = if (filter == status) null else status.key },
-                            label = { Text("${status.label} ${counts.getValue(status)}") },
+                            label = { Text(stringResource(Res.string.jobs_filter_status, stringResource(status.label), counts.getValue(status))) },
                         )
                     }
                 }
@@ -161,10 +165,10 @@ private fun JobsList(
             item(key = "empty") {
                 EmptyMessage(
                     when {
-                        filter != null -> "No jobs are ${filter.label.lowercase()}."
-                        isOwner && state.clients.isEmpty() -> "Add your first client in the Clients tab, then create a job for them here."
-                        isOwner -> "No jobs yet. Tap New job to schedule one."
-                        else -> "No jobs assigned to you yet. New ones appear here as soon as they're assigned."
+                        filter != null -> stringResource(filter.emptyLabel)
+                        isOwner && state.clients.isEmpty() -> stringResource(Res.string.jobs_empty_no_clients)
+                        isOwner -> stringResource(Res.string.jobs_empty_owner)
+                        else -> stringResource(Res.string.jobs_empty_worker)
                     },
                 )
             }
@@ -173,7 +177,7 @@ private fun JobsList(
         sections.forEach { section ->
             item(key = "day-${section.date}") {
                 Text(
-                    Schedule.dayLabel(section.date, today),
+                    Schedule.dayLabel(section.date, today).get(),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
@@ -223,7 +227,7 @@ private fun JobCard(
                     )
                     Checklist.progress(state.checklistOf(job.id))?.let {
                         Text(
-                            "Checklist $it",
+                            stringResource(Res.string.job_card_checklist, it),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(end = 8.dp),
@@ -234,7 +238,7 @@ private fun JobCard(
                 Text(job.title, style = MaterialTheme.typography.titleMedium)
                 if (job.id in state.waitingJobs) {
                     Text(
-                        "Saved on this phone · waiting to sync",
+                        stringResource(Res.string.job_card_waiting),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.tertiary,
                     )
@@ -252,7 +256,7 @@ private fun JobCard(
                 if (isOwner) {
                     val worker = state.member(job.assignedTo)
                     Text(
-                        worker?.displayName ?: "Unassigned",
+                        worker?.displayName ?: stringResource(Res.string.job_unassigned),
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (worker == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                     )
@@ -271,7 +275,7 @@ private fun JobCard(
                         onClick = { if (needsCheck) onClick() else onSetStatus(nextStep) },
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                     ) {
-                        Text(nextStep.actionLabel)
+                        Text(stringResource(nextStep.actionLabel))
                     }
                 }
             }
@@ -291,7 +295,7 @@ fun StatusBadge(status: JobStatus) {
     }
     Surface(color = container, contentColor = content, shape = RoundedCornerShape(8.dp)) {
         Text(
-            status.label,
+            stringResource(status.label),
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         )

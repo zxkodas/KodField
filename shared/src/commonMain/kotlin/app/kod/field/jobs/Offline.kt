@@ -1,5 +1,7 @@
 package app.kod.field.jobs
 
+import app.kod.field.UiText
+import app.kod.field.resources.*
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -43,15 +45,15 @@ sealed interface Change {
     ) : Change
 
     /** How the change is listed when the server refuses it. */
-    val label: String
+    val label: UiText
         get() = when (this) {
-            is SetStatus -> JobStatus.fromKey(status).actionLabel
-            is SetItemDone -> if (done) "Checklist tick" else "Checklist untick"
-            is AddItem -> "New checklist item \"$text\""
-            is DeleteItem -> "Removed checklist item"
-            is AddPhoto -> "${PhotoKind.fromKey(kind).label} photo"
-            is DeletePhoto -> "Deleted photo"
-            is SaveSignature -> "Client signature"
+            is SetStatus -> UiText(JobStatus.fromKey(status).actionLabel)
+            is SetItemDone -> UiText(if (done) Res.string.change_tick else Res.string.change_untick)
+            is AddItem -> UiText(Res.string.change_new_item, text)
+            is DeleteItem -> UiText(Res.string.change_removed_item)
+            is AddPhoto -> UiText(if (PhotoKind.fromKey(kind) == PhotoKind.Before) Res.string.change_photo_before else Res.string.change_photo_after)
+            is DeletePhoto -> UiText(Res.string.change_deleted_photo)
+            is SaveSignature -> UiText(Res.string.change_signature)
         }
 
     companion object {
@@ -94,7 +96,7 @@ data class Snapshot(
 )
 
 /** Changes the server refused, for one job. */
-data class RefusedGroup(val jobId: String, val jobTitle: String, val reason: String, val items: List<String>)
+data class RefusedGroup(val jobId: String, val jobTitle: String, val reason: UiText, val items: List<UiText>)
 
 object OfflineRules {
 
@@ -205,9 +207,9 @@ object OfflineRules {
                 val firstError = changes.firstNotNullOfOrNull { it.error }
                     ?.let { name -> JobError.entries.firstOrNull { it.name == name } }
                 val reason = when {
-                    job == null -> "This job was removed or given to someone else."
-                    job.status == JobStatus.Cancelled -> "The owner cancelled this job."
-                    job.status == JobStatus.Done -> "This job was already finished."
+                    job == null -> UiText(Res.string.refused_job_removed)
+                    job.status == JobStatus.Cancelled -> UiText(Res.string.refused_cancelled)
+                    job.status == JobStatus.Done -> UiText(Res.string.refused_done)
                     firstError != null -> firstError.message
                     else -> JobError.Unknown.message
                 }

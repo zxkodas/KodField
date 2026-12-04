@@ -77,7 +77,7 @@ class PdfLayoutTest {
     @Test
     fun footersCountThePages() {
         val canvas = FakeCanvas()
-        val pages = PdfLayout.render(canvas, footer = { standardFooter("Clima Sur") }) {
+        val pages = PdfLayout.render(canvas, footer = { standardFooter("Clima Sur", englishLabels()) }) {
             paragraph(List(150) { "line $it" }.joinToString("\n"), style)
         }
         assertEquals(3, pages)
@@ -91,7 +91,7 @@ class PdfLayoutTest {
     @Test
     fun aOnePageDocumentSaysSo() {
         val canvas = FakeCanvas()
-        assertEquals(1, PdfLayout.render(canvas, footer = { standardFooter("X") }) { paragraph("Hello", style) })
+        assertEquals(1, PdfLayout.render(canvas, footer = { standardFooter("X", englishLabels()) }) { paragraph("Hello", style) })
         assertTrue(canvas.texts.any { it.text == "Page 1 of 1" })
     }
 

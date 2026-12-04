@@ -23,6 +23,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -121,7 +123,7 @@ private fun Attribution(modifier: Modifier) {
 @Composable
 private fun NeedsInternetNote(modifier: Modifier) {
     Text(
-        "Map needs internet",
+        stringResource(Res.string.map_needs_internet),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurface,
         modifier = modifier
@@ -243,7 +245,7 @@ actual fun PinPicker(start: LatLng?, onPick: (LatLng) -> Unit, modifier: Modifie
             },
             enabled = map != null,
             modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
-        ) { Text("Use this spot") }
+        ) { Text(stringResource(Res.string.map_use_spot)) }
         Attribution(Modifier.align(Alignment.TopEnd))
         if (failed) NeedsInternetNote(Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
     }

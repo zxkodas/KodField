@@ -37,7 +37,7 @@ class DocumentPdfTest {
 
     private fun drawQuote(items: List<QuoteItem>, taxBp: Int): Pair<FakeCanvas, Int> {
         val canvas = FakeCanvas()
-        val pages = QuotePdf.draw(canvas, QuotePdfData(company, null, quote(items, taxBp), client, job, zone))
+        val pages = QuotePdf.draw(canvas, QuotePdfData(englishLabels(), company, null, quote(items, taxBp), client, job, zone))
         return canvas to pages
     }
 
@@ -78,7 +78,7 @@ class DocumentPdfTest {
     private val tall = PdfImage(600, 1200, null)
 
     private fun report(checklist: List<ChecklistItem>, before: List<PdfImage>, after: List<PdfImage>, signature: Signature?) =
-        ReportPdfData(company, PdfImage(300, 100, null), job, client, "Walter", checklist, before, after, signature, zone)
+        ReportPdfData(englishLabels(), company, PdfImage(300, 100, null), job, client, "Walter", checklist, before, after, signature, zone)
 
     @Test
     fun aReportShowsTheJob() {

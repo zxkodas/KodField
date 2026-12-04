@@ -44,10 +44,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import app.kod.field.get
 import app.kod.field.jobs.Photo
 import app.kod.field.jobs.PhotoKind
 import app.kod.field.jobs.Point
 import app.kod.field.jobs.Signature
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.stringResource
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -87,7 +90,7 @@ fun PhotosSection(
         val list = photos(kind)
         val uploading = uploads(kind)
         if (list.isEmpty() && uploading == 0 && !canAdd) return@forEach
-        Text("${kind.label} photos", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(if (kind == PhotoKind.Before) Res.string.photos_before else Res.string.photos_after), style = MaterialTheme.typography.titleSmall)
         if (list.isNotEmpty() || uploading > 0) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -106,11 +109,11 @@ fun PhotosSection(
                 OutlinedButton(onClick = {
                     pendingKind = kind
                     camera.launch()
-                }) { Text("Take photo") }
+                }) { Text(stringResource(Res.string.photo_take)) }
                 OutlinedButton(onClick = {
                     pendingKind = kind
                     gallery.launch()
-                }) { Text("From gallery") }
+                }) { Text(stringResource(Res.string.photo_gallery)) }
             }
         }
     }
@@ -144,7 +147,7 @@ private fun Thumbnail(photo: Photo, onClick: () -> Unit) {
         )
         if (photo.waiting) {
             Text(
-                "Waiting",
+                stringResource(Res.string.photo_waiting),
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White,
                 modifier = Modifier
@@ -177,7 +180,7 @@ private fun PhotoImage(photo: Photo, contentScale: ContentScale, modifier: Modif
     }
     AsyncImage(
         model = request,
-        contentDescription = "${photo.kind.label} photo",
+        contentDescription = stringResource(if (photo.kind == PhotoKind.Before) Res.string.change_photo_before else Res.string.change_photo_after),
         contentScale = contentScale,
         modifier = modifier,
     )
@@ -193,9 +196,9 @@ private fun PhotoViewer(photo: Photo, canDelete: Boolean, onDelete: () -> Unit, 
                 Modifier.fillMaxWidth().safeDrawingPadding().padding(8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                TextButton(onClick = onClose) { Text("Close", color = Color.White) }
+                TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close), color = Color.White) }
                 if (canDelete) {
-                    TextButton(onClick = { confirmDelete = true }) { Text("Delete", color = Color.White) }
+                    TextButton(onClick = { confirmDelete = true }) { Text(stringResource(Res.string.action_delete), color = Color.White) }
                 }
             }
         }
@@ -203,15 +206,15 @@ private fun PhotoViewer(photo: Photo, canDelete: Boolean, onDelete: () -> Unit, 
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete this photo?") },
-            text = { Text("It's removed for everyone. This can't be undone.") },
+            title = { Text(stringResource(Res.string.photo_delete_title)) },
+            text = { Text(stringResource(Res.string.photo_delete_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     onDelete()
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(Res.string.action_delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Keep it") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(Res.string.cancel_dialog_keep)) } },
         )
     }
 }
@@ -220,7 +223,7 @@ private fun PhotoViewer(photo: Photo, canDelete: Boolean, onDelete: () -> Unit, 
 @Composable
 fun SignatureSection(signature: Signature?, signedAt: String?, canSign: Boolean, onSign: () -> Unit) {
     if (signature == null && !canSign) return
-    Text("Client signature", style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(Res.string.title_signature), style = MaterialTheme.typography.titleSmall)
     if (signature != null) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SignatureImage(
@@ -233,14 +236,14 @@ fun SignatureSection(signature: Signature?, signedAt: String?, canSign: Boolean,
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)),
             )
             Text(
-                "Signed by ${signature.signerName}" + (signedAt?.let { " · $it" } ?: ""),
+                stringResource(Res.string.signature_signed_by, signature.signerName) + (signedAt?.let { " · $it" } ?: ""),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
     if (canSign) {
-        OutlinedButton(onClick = onSign) { Text(if (signature == null) "Get the client's signature" else "Sign again") }
+        OutlinedButton(onClick = onSign) { Text(stringResource(if (signature == null) Res.string.signature_get else Res.string.signature_again)) }
     }
 }
 

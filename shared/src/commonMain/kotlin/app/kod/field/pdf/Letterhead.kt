@@ -3,40 +3,6 @@ package app.kod.field.pdf
 import app.kod.field.jobs.CompanyProfile
 import app.kod.field.pdf.PdfCanvas.Companion.PAGE_HEIGHT
 
-/** Every piece of text the PDFs print, in one place for M7's translations. */
-object PdfText {
-    const val QUOTE = "QUOTE"
-    const val JOB_REPORT = "JOB REPORT"
-    const val DATE = "Date"
-    const val VALID_UNTIL = "Valid until"
-    const val FOR = "For"
-    const val JOB = "Job"
-    const val CLIENT = "Client"
-    const val DESCRIPTION = "Description"
-    const val QTY = "Qty"
-    const val UNIT_PRICE = "Unit price"
-    const val AMOUNT = "Amount"
-    const val SUBTOTAL = "Subtotal"
-    const val TOTAL = "Total"
-    const val NOTES = "Notes"
-    const val WORK_REQUESTED = "Work requested"
-    const val BEFORE = "Before"
-    const val AFTER = "After"
-    const val CLIENT_SIGNATURE = "Client signature"
-    const val NOT_SIGNED = "Not signed"
-    const val TECHNICIAN = "Technician"
-    const val STATUS = "Status"
-    const val WHEN = "When"
-    const val QUOTE_WORD = "Quote"
-    const val REPORT_WORD = "Job report"
-
-    fun taxLine(rate: String) = "Tax ($rate%)"
-    fun taxId(value: String) = "Tax ID: $value"
-    fun checklist(done: Int, total: Int) = "Checklist ($done/$total done)"
-    fun signedBy(name: String, at: String) = "Signed by $name on $at"
-    fun page(page: Int, total: Int) = "Page $page of $total"
-}
-
 object PdfStyles {
     val body = PdfStyle(10f)
     val small = PdfStyle(9f, color = PdfColors.GREY)
@@ -47,7 +13,7 @@ object PdfStyles {
 }
 
 /** The business's logo and details at the top of the first page, with a rule under them. */
-fun PdfLayout.letterhead(company: CompanyProfile, logo: PdfImage?) {
+fun PdfLayout.letterhead(company: CompanyProfile, logo: PdfImage?, labels: PdfLabels) {
     val top = y
     var textX = left
     var logoHeight = 0f
@@ -63,7 +29,7 @@ fun PdfLayout.letterhead(company: CompanyProfile, logo: PdfImage?) {
         company.address?.takeIf { it.isNotBlank() }?.let { add(StyledText(it, PdfStyles.small)) }
         listOfNotNull(company.phone, company.email).filter { it.isNotBlank() }.takeIf { it.isNotEmpty() }
             ?.let { add(StyledText(it.joinToString(" · "), PdfStyles.small)) }
-        company.taxId?.takeIf { it.isNotBlank() }?.let { add(StyledText(PdfText.taxId(it), PdfStyles.small)) }
+        company.taxId?.takeIf { it.isNotBlank() }?.let { add(StyledText(labels.taxId(it), PdfStyles.small)) }
     }
     val textHeight = block(lines, textX, top, right - textX)
     y = top + maxOf(logoHeight, textHeight) + 10f
@@ -72,10 +38,10 @@ fun PdfLayout.letterhead(company: CompanyProfile, logo: PdfImage?) {
 }
 
 /** "<company> · Quote Q-0007" on the left and "Page 1 of 2" on the right of each page. */
-fun PdfLayout.standardFooter(leftText: String) {
+fun PdfLayout.standardFooter(leftText: String, labels: PdfLabels) {
     val top = PAGE_HEIGHT - PdfLayout.MARGIN + 12f
     canvas.line(left, top - 4f, right, top - 4f, 0.5f, PdfColors.LINE)
-    val pageText = PdfText.page(page, totalPages)
+    val pageText = labels.page(page, totalPages)
     val pageWidth = canvas.textWidth(pageText, PdfStyles.footer)
     val leftLines = wrap(leftText, PdfStyles.footer, contentWidth - pageWidth - 16f)
     canvas.drawText(leftLines.first(), left, top, PdfStyles.footer)

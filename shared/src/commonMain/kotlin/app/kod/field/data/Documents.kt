@@ -13,6 +13,9 @@ import app.kod.field.jobs.Photo
 import app.kod.field.jobs.PhotoKind
 import app.kod.field.jobs.Quote
 import app.kod.field.pdf.FileNames
+import app.kod.field.pdf.PdfLabels
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.getString
 import app.kod.field.pdf.PdfImage
 import app.kod.field.pdf.QuotePdf
 import app.kod.field.pdf.QuotePdfData
@@ -46,8 +49,8 @@ class Documents internal constructor(
     /** Writes the quote's PDF and returns its path. */
     suspend fun quotePdf(company: CompanyProfile, quote: Quote, job: Job, client: Client?): String =
         withContext(Dispatchers.Default) {
-            val data = QuotePdfData(company, logoImage(), quote, client, job, TimeZone.currentSystemDefault())
-            write(FileNames.quote(quote.label, client?.name)) { QuotePdf.draw(it, data) }
+            val data = QuotePdfData(PdfLabels.load(), company, logoImage(), quote, client, job, TimeZone.currentSystemDefault())
+            write(FileNames.quote(getString(Res.string.file_quote), quote.label, client?.name)) { QuotePdf.draw(it, data) }
         }
 
     /**
@@ -59,6 +62,7 @@ class Documents internal constructor(
         withContext(Dispatchers.Default) {
             val zone = TimeZone.currentSystemDefault()
             val data = ReportPdfData(
+                labels = PdfLabels.load(),
                 company = company,
                 logo = logoImage(),
                 job = job,
@@ -70,7 +74,7 @@ class Documents internal constructor(
                 signature = view.signatureOf(job.id),
                 zone = zone,
             )
-            write(FileNames.report(job.title, job.start.toLocalDateTime(zone).date)) { ReportPdf.draw(it, data) }
+            write(FileNames.report(getString(Res.string.file_report), job.title, job.start.toLocalDateTime(zone).date)) { ReportPdf.draw(it, data) }
         }
 
     private suspend fun logoImage(): PdfImage? = logo.read()?.let { decodePdfImage(it) }

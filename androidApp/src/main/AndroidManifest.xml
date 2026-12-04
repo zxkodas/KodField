@@ -7,7 +7,7 @@
 
     <application
         android:name=".KodFieldApp"
-        android:label="Kod Field"
+        android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity

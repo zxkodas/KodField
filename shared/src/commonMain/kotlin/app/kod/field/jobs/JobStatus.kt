@@ -1,17 +1,19 @@
 package app.kod.field.jobs
 
 import app.kod.field.data.Role
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * A job's progress. Mirrors the database rules (see the jobs migration): the status only moves
  * forward, steps may be skipped, only owners cancel, and done and cancelled are final.
  */
-enum class JobStatus(val key: String, val label: String) {
-    Scheduled("scheduled", "Scheduled"),
-    OnTheWay("on_the_way", "On the way"),
-    InProgress("in_progress", "In progress"),
-    Done("done", "Done"),
-    Cancelled("cancelled", "Cancelled"),
+enum class JobStatus(val key: String, val label: StringResource) {
+    Scheduled("scheduled", Res.string.status_scheduled),
+    OnTheWay("on_the_way", Res.string.status_on_the_way),
+    InProgress("in_progress", Res.string.status_in_progress),
+    Done("done", Res.string.status_done),
+    Cancelled("cancelled", Res.string.status_cancelled),
     ;
 
     val isFinal: Boolean get() = this == Done || this == Cancelled
@@ -32,13 +34,33 @@ enum class JobStatus(val key: String, val label: String) {
         }
 
     /** The button that moves a job to this status. */
-    val actionLabel: String
+    val actionLabel: StringResource
         get() = when (this) {
-            Scheduled -> "Schedule"
-            OnTheWay -> "I'm on my way"
-            InProgress -> "Start the job"
-            Done -> "Finish the job"
-            Cancelled -> "Cancel the job"
+            Scheduled -> Res.string.action_schedule
+            OnTheWay -> Res.string.action_on_my_way
+            InProgress -> Res.string.action_start_job
+            Done -> Res.string.action_finish_job
+            Cancelled -> Res.string.action_cancel_job
+        }
+
+    /** The owner's button: "Mark as done". */
+    val markAsLabel: StringResource
+        get() = when (this) {
+            Scheduled -> Res.string.mark_as_scheduled
+            OnTheWay -> Res.string.mark_as_on_the_way
+            InProgress -> Res.string.mark_as_in_progress
+            Done -> Res.string.mark_as_done
+            Cancelled -> Res.string.mark_as_cancelled
+        }
+
+    /** What an empty list filtered by this status says. */
+    val emptyLabel: StringResource
+        get() = when (this) {
+            Scheduled -> Res.string.jobs_empty_scheduled
+            OnTheWay -> Res.string.jobs_empty_on_the_way
+            InProgress -> Res.string.jobs_empty_in_progress
+            Done -> Res.string.jobs_empty_done
+            Cancelled -> Res.string.jobs_empty_cancelled
         }
 
     companion object {

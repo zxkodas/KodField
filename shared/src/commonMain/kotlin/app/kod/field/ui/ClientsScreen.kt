@@ -28,6 +28,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.kod.field.get
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.stringResource
 import app.kod.field.jobs.Client
 import app.kod.field.jobs.ClientDraft
 import app.kod.field.jobs.EditorState
@@ -44,7 +47,7 @@ fun ClientsScreen(state: JobsState, contentPadding: PaddingValues, onOpenClient:
         modifier = Modifier.fillMaxSize(),
     ) {
         if (!state.loading && state.clients.isEmpty()) {
-            item { EmptyMessage("No clients yet. Tap New client to add the first one.") }
+            item { EmptyMessage(stringResource(Res.string.clients_empty)) }
         }
         items(state.clients, key = { it.id }) { client ->
             Column(
@@ -82,34 +85,34 @@ fun ClientEditor(
         if (!editor.busy) onSave(ClientDraft(name, phone, address))
     }
 
-    EditorPage(title = if (client == null) "New client" else "Edit client", onBack = onBack) {
-        Field(name, { name = it }, "Name", capitalization = KeyboardCapitalization.Words)
-        Field(phone, { phone = it }, "Phone", keyboardType = KeyboardType.Phone)
-        Field(address, { address = it }, "Address", capitalization = KeyboardCapitalization.Words, onDone = ::submit)
+    EditorPage(title = stringResource(if (client == null) Res.string.fab_new_client else Res.string.client_edit), onBack = onBack) {
+        Field(name, { name = it }, stringResource(Res.string.client_name), capitalization = KeyboardCapitalization.Words)
+        Field(phone, { phone = it }, stringResource(Res.string.client_phone), keyboardType = KeyboardType.Phone)
+        Field(address, { address = it }, stringResource(Res.string.client_address), capitalization = KeyboardCapitalization.Words, onDone = ::submit)
         if (client != null && mapsAvailable) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Location: " + if (client.position != null) "On the map" else "Not on the map",
+                    stringResource(if (client.position != null) Res.string.client_on_map else Res.string.client_not_on_map),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
-                OutlinedButton(onClick = { onSetPin(client) }) { Text("Set pin") }
+                OutlinedButton(onClick = { onSetPin(client) }) { Text(stringResource(Res.string.title_set_pin)) }
             }
         }
         editor.error?.let {
-            Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            Text(it.message.get(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
-        PrimaryButton(if (client == null) "Add client" else "Save changes", editor.busy, ::submit)
+        PrimaryButton(stringResource(if (client == null) Res.string.client_add else Res.string.action_save_changes), editor.busy, ::submit)
     }
 }
 
 /** Owner only: move a client's pin by panning the map under the crosshair. */
 @Composable
 fun PinPage(client: Client, editor: EditorState, onSave: (LatLng) -> Unit, onBack: () -> Unit) {
-    EditorPage(title = "Set pin: ${client.name}", onBack = onBack) {
+    EditorPage(title = stringResource(Res.string.client_pin_title, client.name), onBack = onBack) {
         client.address?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         editor.error?.let {
-            Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            Text(it.message.get(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
         PinPicker(
             start = client.position,

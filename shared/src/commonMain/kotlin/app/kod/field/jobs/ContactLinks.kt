@@ -1,5 +1,7 @@
 package app.kod.field.jobs
 
+import app.kod.field.UiText
+import app.kod.field.resources.*
 import io.ktor.http.encodeURLQueryComponent
 
 /** Links that open the phone's dialer and maps app. Both work on Android and iOS. */
@@ -13,10 +15,11 @@ object ContactLinks {
     fun navigate(latitude: Double, longitude: Double): String =
         "https://www.google.com/maps/dir/?api=1&destination=$latitude,$longitude"
 
-    fun trackingMessage(clientName: String?, companyName: String, link: String): String {
+    /** The text shared with the client: a greeting by first name, then the link. */
+    fun trackingMessage(clientName: String?, companyName: String, link: String): UiText {
         val first = clientName?.trim()?.substringBefore(" ").orEmpty()
-        val greeting = if (first.isEmpty()) "Hi" else "Hi $first"
-        return "$greeting, you can follow your visit from $companyName here: $link"
+        val greeting = if (first.isEmpty()) UiText(Res.string.tracking_greeting) else UiText(Res.string.tracking_greeting_name, first)
+        return UiText(Res.string.tracking_message, greeting, companyName, link)
     }
 
     /** "tel:+541155550001", keeping only the digits and a leading +. Null if there's nothing to dial. */

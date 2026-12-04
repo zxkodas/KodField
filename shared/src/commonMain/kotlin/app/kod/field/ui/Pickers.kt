@@ -21,6 +21,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.stringResource
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
@@ -30,7 +32,7 @@ fun <T> MenuField(
     label: String,
     value: String,
     options: List<T>,
-    optionLabel: (T) -> String,
+    optionLabel: @Composable (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     supportingText: String? = null,
@@ -92,9 +94,9 @@ fun DatePickerSheet(initial: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: 
             TextButton(onClick = {
                 state.selectedDateMillis?.let { onPick(LocalDate.fromEpochDays(it / MILLIS_PER_DAY)) }
                 onDismiss()
-            }) { Text("OK") }
+            }) { Text(stringResource(Res.string.action_ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
     ) {
         DatePicker(state)
     }
@@ -112,8 +114,8 @@ fun TimePickerSheet(title: String, initial: LocalTime, onPick: (LocalTime) -> Un
             TextButton(onClick = {
                 onPick(LocalTime(state.hour, state.minute))
                 onDismiss()
-            }) { Text("OK") }
+            }) { Text(stringResource(Res.string.action_ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
     )
 }

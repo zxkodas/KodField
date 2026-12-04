@@ -6,11 +6,13 @@ import app.kod.field.jobs.CompanyProfile
 import app.kod.field.jobs.Job
 import app.kod.field.jobs.Schedule
 import app.kod.field.jobs.Signature
+import app.kod.field.resources.*
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 /** Everything a job report shows. Photos are already decoded, in the order they were taken. */
 class ReportPdfData(
+    val labels: PdfLabels,
     val company: CompanyProfile,
     val logo: PdfImage?,
     val job: Job,
@@ -33,19 +35,20 @@ object ReportPdf {
     /** Draws the report and returns its number of pages. */
     fun draw(canvas: PdfCanvas, data: ReportPdfData): Int = PdfLayout.render(
         canvas,
-        footer = { standardFooter("${data.company.name} · ${PdfText.REPORT_WORD} · ${data.job.title}") },
+        footer = { standardFooter("${data.company.name} · ${data.labels[Res.string.pdf_report_word]} · ${data.job.title}", data.labels) },
     ) { content(data) }
 
     private fun PdfLayout.content(data: ReportPdfData) {
         val job = data.job
+        val labels = data.labels
         val start = job.start.toLocalDateTime(data.zone)
-        letterhead(data.company, data.logo)
-        titleRow(PdfText.JOB_REPORT, listOf(StyledText(Schedule.longDate(start.date), PdfStyles.heading)))
+        letterhead(data.company, data.logo, labels)
+        titleRow(labels[Res.string.pdf_report_title], listOf(StyledText(labels.longDate(start.date), PdfStyles.heading)))
 
         columns(
             listOf(
                 buildList {
-                    add(StyledText(PdfText.CLIENT, PdfStyles.label))
+                    add(StyledText(labels[Res.string.pdf_client], PdfStyles.label))
                     data.client?.let { client ->
                         add(StyledText(client.name, PdfStyles.body.copy(bold = true)))
                         client.address?.takeIf { it.isNotBlank() }?.let { add(StyledText(it, PdfStyles.body)) }
@@ -53,40 +56,40 @@ object ReportPdf {
                     }
                 },
                 buildList {
-                    add(StyledText(PdfText.JOB, PdfStyles.label))
+                    add(StyledText(labels[Res.string.pdf_job], PdfStyles.label))
                     add(StyledText(job.title, PdfStyles.body.copy(bold = true)))
-                    add(StyledText("${PdfText.WHEN}: ${Schedule.longDate(start.date)}, ${Schedule.timeWindow(job.start, job.end, data.zone)}", PdfStyles.body))
-                    data.technician?.let { add(StyledText("${PdfText.TECHNICIAN}: $it", PdfStyles.body)) }
-                    add(StyledText("${PdfText.STATUS}: ${job.status.label}", PdfStyles.body))
+                    add(StyledText("${labels[Res.string.pdf_when]}: ${labels.longDate(start.date)}, ${Schedule.timeWindow(job.start, job.end, data.zone)}", PdfStyles.body))
+                    data.technician?.let { add(StyledText("${labels[Res.string.pdf_technician]}: $it", PdfStyles.body)) }
+                    add(StyledText("${labels[Res.string.pdf_status]}: ${labels.status(job.status)}", PdfStyles.body))
                 },
             ),
         )
 
         job.description?.takeIf { it.isNotBlank() }?.let { description ->
             space(SECTION_GAP)
-            section(PdfText.WORK_REQUESTED, canvas.lineHeight(PdfStyles.body))
+            section(labels[Res.string.pdf_work_requested], canvas.lineHeight(PdfStyles.body))
             paragraph(description, PdfStyles.body)
         }
 
         if (data.checklist.isNotEmpty()) {
             space(SECTION_GAP)
-            checklist(data.checklist)
+            checklist(data.checklist, labels)
         }
 
-        photos(PdfText.BEFORE, data.before)
-        photos(PdfText.AFTER, data.after)
+        photos(labels[Res.string.photo_before], data.before)
+        photos(labels[Res.string.photo_after], data.after)
 
         space(SECTION_GAP)
         signature(data)
     }
 
-    private fun PdfLayout.checklist(items: List<ChecklistItem>) {
+    private fun PdfLayout.checklist(items: List<ChecklistItem>, labels: PdfLabels) {
         val style = PdfStyles.body
         val lineHeight = canvas.lineHeight(style)
         val textX = left + BOX + 8f
         val textWidth = right - textX
         val first = wrap(items.first().text, style, textWidth).size * lineHeight + 4f
-        section(PdfText.checklist(items.count { it.done }, items.size), first)
+        section(labels.checklist(items.count { it.done }, items.size), first)
         items.forEach { item ->
             val lines = wrap(item.text, style, textWidth)
             ensureSpace(lines.size * lineHeight + 4f)
@@ -151,8 +154,8 @@ object ReportPdf {
         val signature = data.signature
         val textHeight = canvas.lineHeight(PdfStyles.body)
         if (signature == null) {
-            section(PdfText.CLIENT_SIGNATURE, textHeight)
-            canvas.drawText(PdfText.NOT_SIGNED, left, y, PdfStyles.small)
+            section(data.labels[Res.string.pdf_client_signature], textHeight)
+            canvas.drawText(data.labels[Res.string.pdf_not_signed], left, y, PdfStyles.small)
             y += textHeight
             return
         }
@@ -163,7 +166,7 @@ object ReportPdf {
             h = SIGNATURE_MAX_HEIGHT
             w = h * aspect
         }
-        section(PdfText.CLIENT_SIGNATURE, h + 6f + textHeight)
+        section(data.labels[Res.string.pdf_client_signature], h + 6f + textHeight)
         val top = y
         canvas.strokeRect(left, top, w, h, 0.5f, PdfColors.LINE)
         signature.strokes.forEach { stroke ->
@@ -177,8 +180,8 @@ object ReportPdf {
         }
         y = top + h + 6f
         val signedAt = signature.signedAt.toLocalDateTime(data.zone)
-        val at = Schedule.longDate(signedAt.date) + ", " + Schedule.time(signedAt.time)
-        paragraph(PdfText.signedBy(signature.signerName, at), PdfStyles.small)
+        val at = data.labels.longDate(signedAt.date) + ", " + Schedule.time(signedAt.time)
+        paragraph(data.labels.signedBy(signature.signerName, at), PdfStyles.small)
     }
 
     private const val SECTION_GAP = 16f

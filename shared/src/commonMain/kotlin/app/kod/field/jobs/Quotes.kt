@@ -1,9 +1,11 @@
 package app.kod.field.jobs
 
+import app.kod.field.resources.*
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.StringResource
 import kotlin.time.Instant
 
 /** The currencies a business can quote in. The database checks the same codes. */
@@ -165,11 +167,11 @@ object QuoteMath {
     }
 }
 
-enum class QuoteStatus(val key: String, val label: String) {
-    Draft("draft", "Draft"),
-    Sent("sent", "Sent"),
-    Accepted("accepted", "Accepted"),
-    Declined("declined", "Declined"),
+enum class QuoteStatus(val key: String, val label: StringResource) {
+    Draft("draft", Res.string.quote_status_draft),
+    Sent("sent", Res.string.quote_status_sent),
+    Accepted("accepted", Res.string.quote_status_accepted),
+    Declined("declined", Res.string.quote_status_declined),
     ;
 
     companion object {

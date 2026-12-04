@@ -1,0 +1,399 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_title">Kod Field</string>
+
+    <!-- Errores en trabajos, clientes, presupuestos y negocio -->
+    <string name="error_job_not_found">Ese trabajo ya no está disponible. Puede que lo hayan reasignado.</string>
+    <string name="error_status_invalid">Ese cambio de estado no está permitido. Actualizamos la lista.</string>
+    <string name="error_not_owner">Solo el dueño del negocio puede hacer eso.</string>
+    <string name="error_invalid_title">Poné un título corto para el trabajo (hasta %1$d caracteres).</string>
+    <string name="error_invalid_description">Las notas son demasiado largas (hasta %1$d caracteres).</string>
+    <string name="error_invalid_window">El trabajo tiene que terminar después de empezar.</string>
+    <string name="error_no_client">Elegí un cliente para el trabajo, o agregá uno primero.</string>
+    <string name="error_invalid_client_name">Poné un nombre para el cliente (hasta %1$d caracteres).</string>
+    <string name="error_invalid_phone">Ese número de teléfono no parece correcto.</string>
+    <string name="error_invalid_address">La dirección es demasiado larga (hasta %1$d caracteres).</string>
+    <string name="error_client_invalid">Ese cliente no se puede usar. Puede que lo hayan eliminado.</string>
+    <string name="error_assignee_invalid">Esa persona ya no está en el equipo. Elegí a otra.</string>
+    <string name="error_item_not_found">Ese paso de la lista ya no está. Actualizamos la lista.</string>
+    <string name="error_job_closed">Este trabajo está terminado, así que ya no se puede modificar.</string>
+    <string name="error_invalid_item_text">Los pasos de la lista necesitan texto (hasta %1$d caracteres).</string>
+    <string name="error_job_invalid">Ese trabajo ya no está disponible.</string>
+    <string name="error_invalid_signer_name">Escribí el nombre de quien firma.</string>
+    <string name="error_empty_signature">Pedile al cliente que firme primero en el recuadro.</string>
+    <string name="error_invalid_signature">No se pudo guardar esa firma. Borrala y firmá de nuevo.</string>
+    <string name="error_photo_failed">No se pudo guardar la foto. Probá de nuevo.</string>
+    <string name="error_invalid_items">Un presupuesto necesita entre 1 y %1$d ítems.</string>
+    <string name="error_invalid_item_description">Cada ítem necesita una descripción (hasta %1$d caracteres).</string>
+    <string name="error_invalid_quantity">Revisá las cantidades: mayores que 0, con hasta 2 decimales.</string>
+    <string name="error_invalid_unit_price">Revisá los precios: un número como 12.345,67.</string>
+    <string name="error_invalid_tax_rate">El impuesto tiene que estar entre 0% y 100%.</string>
+    <string name="error_invalid_quote_notes">Las notas son demasiado largas (hasta %1$d caracteres).</string>
+    <string name="error_quote_not_found">Ese presupuesto ya no está. Actualizamos la lista.</string>
+    <string name="error_invalid_business_name">Poné un nombre para el negocio (hasta %1$d caracteres).</string>
+    <string name="error_invalid_email">Ese correo electrónico no parece correcto.</string>
+    <string name="error_invalid_tax_id">El CUIT es demasiado largo (hasta %1$d caracteres).</string>
+    <string name="error_invalid_currency">Elegí ARS, USD o EUR.</string>
+    <string name="error_not_placed">No pudimos ubicar esta dirección en el mapa. Podés marcar el punto vos.</string>
+    <string name="error_invalid_push_token">Este teléfono no puede recibir notificaciones.</string>
+    <string name="error_invalid_logo">No se pudo guardar ese logo. Elegí una imagen PNG o JPEG y probá de nuevo.</string>
+    <string name="error_report_photos_missing">Faltan fotos en este teléfono. Conectate a internet y probá de nuevo.</string>
+    <string name="error_pdf_failed">No se pudo crear el PDF. Probá de nuevo.</string>
+    <string name="error_no_pdf_app">Este teléfono no tiene ninguna app para abrir PDF. Usá Compartir.</string>
+    <string name="error_needs_connection">Para crear o editar trabajos, clientes, presupuestos y datos del negocio hace falta conexión. Probá de nuevo cuando vuelvas a tener internet.</string>
+    <string name="error_signed_out">Se cerró tu sesión. Iniciá sesión de nuevo.</string>
+    <string name="error_network">No pudimos conectar con el servidor. Revisá tu conexión y probá de nuevo.</string>
+    <string name="error_unknown">Algo salió mal. Probá de nuevo.</string>
+
+    <!-- Errores de cuenta -->
+    <string name="account_error_invalid_credentials">Correo o contraseña incorrectos.</string>
+    <string name="account_error_email_taken">Ya existe una cuenta con este correo. Iniciá sesión.</string>
+    <string name="account_error_email_not_confirmed">Primero confirmá tu correo: abrí el enlace que te enviamos y después iniciá sesión.</string>
+    <string name="account_error_weak_password">Elegí una contraseña más segura: al menos %1$d caracteres.</string>
+    <string name="account_error_already_member">Ya formás parte de un equipo.</string>
+    <string name="account_error_invite_invalid">Ese código no sirve. Puede estar mal escrito, ya usado o vencido. Pedí uno nuevo.</string>
+    <string name="account_error_invalid_name">Los nombres no pueden estar vacíos.</string>
+    <string name="account_error_name_looks_like_code">Ese nombre de negocio parece un código de invitación. Para unirte a un equipo, elegí \"Tengo un código\". Para quedarte con este nombre, tocá Crear de nuevo.</string>
+
+    <!-- Botones comunes -->
+    <string name="action_try_again">Probar de nuevo</string>
+    <string name="action_sign_out">Cerrar sesión</string>
+    <string name="action_done">Listo</string>
+    <string name="action_discard">Descartar</string>
+    <string name="action_close">Cerrar</string>
+
+    <!-- App -->
+    <string name="not_configured">No hay servidor configurado. Agregá supabase.url y supabase.publishableKey en local.properties y volvé a compilar.</string>
+
+    <!-- Inicio de sesión -->
+    <string name="auth_create_title">Creá tu cuenta</string>
+    <string name="auth_sign_in_title">Iniciá sesión en tu equipo</string>
+    <string name="auth_email">Correo electrónico</string>
+    <string name="auth_password">Contraseña</string>
+    <string name="auth_password_hint">Al menos %1$d caracteres</string>
+    <string name="auth_create">Crear cuenta</string>
+    <string name="auth_sign_in">Iniciar sesión</string>
+    <string name="auth_have_account">Ya tengo una cuenta</string>
+    <string name="auth_new_here">¿No tenés cuenta? Creá una</string>
+    <string name="account_notice_check_inbox">Revisá tu correo: abrí el enlace de confirmación y después iniciá sesión.</string>
+
+    <!-- Armado del equipo -->
+    <string name="setup_title">Armá tu equipo</string>
+    <string name="setup_signed_in_as">Sesión iniciada como %1$s</string>
+    <string name="setup_question">¿Vas a abrir una cuenta de negocio o a unirte a un equipo?</string>
+    <string name="setup_own">Tengo un negocio</string>
+    <string name="setup_have_code">Tengo un código</string>
+    <string name="setup_your_name">Tu nombre</string>
+    <string name="setup_invite_code">Código de invitación</string>
+    <string name="setup_invite_hint">8 caracteres, del dueño del negocio</string>
+    <string name="setup_business_name">Nombre del negocio</string>
+    <string name="setup_looks_like_code">Esto parece un código de invitación. Si te lo mandó el dueño, elegí \"Tengo un código\".</string>
+    <string name="setup_join">Unirme al equipo</string>
+    <string name="setup_create">Crear el negocio</string>
+
+    <!-- Equipo -->
+    <string name="team_title">Equipo (%1$d)</string>
+    <string name="team_member_you">%1$s (vos)</string>
+    <string name="team_invite_help">Para sumar a un técnico, mandale un código. Lo ingresa después de crear su cuenta.</string>
+    <string name="team_invite_button">Invitar a un técnico</string>
+    <string name="team_business_details">Datos del negocio</string>
+    <string name="invite_dialog_title">Código de invitación</string>
+    <string name="invite_dialog_body">Mandáselo a tu técnico. Sirve una sola vez y vence en 7 días.</string>
+    <string name="role_owner">Dueño</string>
+    <string name="role_worker">Técnico</string>
+
+    <!-- Sincronización y cambios rechazados -->
+    <plurals name="sync_not_saved">
+        <item quantity="one">%1$d sin guardar</item>
+        <item quantity="many">%1$d sin guardar</item>
+        <item quantity="other">%1$d sin guardar</item>
+    </plurals>
+    <string name="sync_saving">Guardando %1$d…</string>
+    <string name="sync_offline_waiting">Sin conexión · %1$d</string>
+    <string name="sync_live">En vivo</string>
+    <string name="sync_offline">Sin conexión</string>
+    <string name="refused_title">Cambios sin guardar</string>
+    <string name="refused_body">El servidor no aceptó estos cambios hechos en este teléfono, así que quedaron afuera.</string>
+    <string name="refused_not_saved">Sin guardar: %1$s</string>
+    <string name="refused_job_removed">Este trabajo se eliminó o se lo dieron a otra persona.</string>
+    <string name="refused_cancelled">El dueño canceló este trabajo.</string>
+    <string name="refused_done">Este trabajo ya estaba terminado.</string>
+    <string name="signout_title">¿Cerrar sesión ahora?</string>
+    <plurals name="signout_body">
+        <item quantity="one">%1$d cambio hecho en este teléfono todavía no llegó al servidor. Si cerrás sesión, se borra.</item>
+        <item quantity="many">%1$d cambios hechos en este teléfono todavía no llegaron al servidor. Si cerrás sesión, se borran.</item>
+        <item quantity="other">%1$d cambios hechos en este teléfono todavía no llegaron al servidor. Si cerrás sesión, se borran.</item>
+    </plurals>
+    <string name="signout_anyway">Cerrar sesión igual</string>
+    <string name="signout_stay">Seguir con la sesión</string>
+
+    <!-- Cambios en cola -->
+    <string name="change_tick">Paso de la lista tildado</string>
+    <string name="change_untick">Paso de la lista destildado</string>
+    <string name="change_new_item">Nuevo paso de la lista \"%1$s\"</string>
+    <string name="change_removed_item">Paso de la lista eliminado</string>
+    <string name="change_photo_before">Foto del antes</string>
+    <string name="change_photo_after">Foto del después</string>
+    <string name="change_deleted_photo">Foto eliminada</string>
+    <string name="change_signature">Firma del cliente</string>
+
+    <!-- Estados -->
+    <string name="status_scheduled">Programado</string>
+    <string name="status_on_the_way">En camino</string>
+    <string name="status_in_progress">En curso</string>
+    <string name="status_done">Terminado</string>
+    <string name="status_cancelled">Cancelado</string>
+    <string name="action_schedule">Programar</string>
+    <string name="action_on_my_way">Voy en camino</string>
+    <string name="action_start_job">Empezar el trabajo</string>
+    <string name="action_finish_job">Terminar el trabajo</string>
+    <string name="action_cancel_job">Cancelar el trabajo</string>
+    <string name="mark_as_scheduled">Marcar como programado</string>
+    <string name="mark_as_on_the_way">Marcar como en camino</string>
+    <string name="mark_as_in_progress">Marcar como en curso</string>
+    <string name="mark_as_done">Marcar como terminado</string>
+    <string name="mark_as_cancelled">Marcar como cancelado</string>
+    <string name="jobs_empty_scheduled">No hay trabajos programados.</string>
+    <string name="jobs_empty_on_the_way">No hay trabajos en camino.</string>
+    <string name="jobs_empty_in_progress">No hay trabajos en curso.</string>
+    <string name="jobs_empty_done">No hay trabajos terminados.</string>
+    <string name="jobs_empty_cancelled">No hay trabajos cancelados.</string>
+    <string name="quote_status_draft">Borrador</string>
+    <string name="quote_status_sent">Enviado</string>
+    <string name="quote_status_accepted">Aceptado</string>
+    <string name="quote_status_declined">Rechazado</string>
+    <string name="photo_before">Antes</string>
+    <string name="photo_after">Después</string>
+
+    <!-- Fechas -->
+    <string name="day_today">Hoy</string>
+    <string name="day_tomorrow">Mañana</string>
+    <string name="day_yesterday">Ayer</string>
+    <string name="date_short">%1$s %2$d %3$s</string>
+    <string name="date_short_year">%1$s %2$d %3$s %4$d</string>
+    <string name="date_long">%1$d %2$s %3$d</string>
+    <string name="weekday_mon">lun</string>
+    <string name="weekday_tue">mar</string>
+    <string name="weekday_wed">mié</string>
+    <string name="weekday_thu">jue</string>
+    <string name="weekday_fri">vie</string>
+    <string name="weekday_sat">sáb</string>
+    <string name="weekday_sun">dom</string>
+    <string name="month_jan">ene</string>
+    <string name="month_feb">feb</string>
+    <string name="month_mar">mar</string>
+    <string name="month_apr">abr</string>
+    <string name="month_may">may</string>
+    <string name="month_jun">jun</string>
+    <string name="month_jul">jul</string>
+    <string name="month_aug">ago</string>
+    <string name="month_sep">sep</string>
+    <string name="month_oct">oct</string>
+    <string name="month_nov">nov</string>
+    <string name="month_dec">dic</string>
+
+    <!-- Para compartir -->
+    <string name="tracking_greeting">Hola</string>
+    <string name="tracking_greeting_name">Hola %1$s</string>
+    <string name="tracking_message">%1$s, podés seguir tu visita de %2$s acá: %3$s</string>
+    <string name="share_subject_quote">Presupuesto %1$s</string>
+    <string name="share_subject_report">Informe de trabajo: %1$s</string>
+    <string name="file_quote">Presupuesto</string>
+    <string name="file_report">Informe</string>
+
+    <!-- Notificaciones -->
+    <string name="push_assigned_title">Trabajo nuevo: %1$s</string>
+    <string name="push_done_title">Trabajo terminado: %1$s</string>
+    <string name="push_done_body">Terminado</string>
+    <string name="push_done_body_by">Terminado por %1$s</string>
+    <string name="push_when">%1$s, %2$s</string>
+
+    <!-- PDF -->
+    <string name="pdf_quote_title">PRESUPUESTO</string>
+    <string name="pdf_report_title">INFORME DE TRABAJO</string>
+    <string name="pdf_date">Fecha</string>
+    <string name="pdf_valid_until">Válido hasta</string>
+    <string name="pdf_for">Para</string>
+    <string name="pdf_job">Trabajo</string>
+    <string name="pdf_client">Cliente</string>
+    <string name="pdf_description">Descripción</string>
+    <string name="pdf_qty">Cant.</string>
+    <string name="pdf_unit_price">Precio unitario</string>
+    <string name="pdf_amount">Importe</string>
+    <string name="pdf_subtotal">Subtotal</string>
+    <string name="pdf_total">Total</string>
+    <string name="pdf_notes">Notas</string>
+    <string name="pdf_work_requested">Trabajo solicitado</string>
+    <string name="pdf_client_signature">Firma del cliente</string>
+    <string name="pdf_not_signed">Sin firmar</string>
+    <string name="pdf_technician">Técnico</string>
+    <string name="pdf_status">Estado</string>
+    <string name="pdf_when">Cuándo</string>
+    <string name="pdf_quote_word">Presupuesto</string>
+    <string name="pdf_report_word">Informe de trabajo</string>
+    <string name="pdf_tax_line">Impuesto (%1$s%)</string>
+    <string name="pdf_tax_id">CUIT: %1$s</string>
+    <string name="pdf_checklist">Lista de pasos (%1$d/%2$d hechos)</string>
+    <string name="pdf_signed_by">Firmado por %1$s el %2$s</string>
+    <string name="pdf_page">Página %1$d de %2$d</string>
+
+    <!-- Lista de trabajos -->
+    <string name="action_retry">Reintentar</string>
+    <string name="action_go_back">Volver</string>
+    <string name="action_back">← Volver</string>
+    <string name="jobs_list">Lista</string>
+    <string name="jobs_map">Mapa</string>
+    <string name="jobs_filter_all">Todos %1$d</string>
+    <string name="jobs_filter_status">%1$s %2$d</string>
+    <string name="jobs_empty_no_clients">Agregá tu primer cliente en la pestaña Clientes y después creá un trabajo para él acá.</string>
+    <string name="jobs_empty_owner">Todavía no hay trabajos. Tocá Nuevo trabajo para programar uno.</string>
+    <string name="jobs_empty_worker">Todavía no tenés trabajos asignados. Los nuevos aparecen acá apenas te los asignen.</string>
+    <string name="job_card_checklist">Lista %1$s</string>
+    <string name="job_card_waiting">Guardado en este teléfono · falta sincronizar</string>
+    <string name="job_unassigned">Sin asignar</string>
+
+    <!-- Pantalla principal -->
+    <string name="tab_jobs">Trabajos</string>
+    <string name="tab_clients">Clientes</string>
+    <string name="tab_team">Equipo</string>
+    <string name="fab_new_job">Nuevo trabajo</string>
+    <string name="fab_new_client">Nuevo cliente</string>
+    <string name="refused_snackbar">Algunos cambios no se guardaron. Tocá \"sin guardar\" arriba para ver por qué.</string>
+    <string name="title_job">Trabajo</string>
+    <string name="title_quote">Presupuesto</string>
+    <string name="title_signature">Firma del cliente</string>
+    <string name="title_set_pin">Marcar punto</string>
+    <string name="job_gone">Este trabajo ya no está disponible.</string>
+    <string name="quote_gone">Este presupuesto ya no está.</string>
+    <string name="client_gone">Este cliente ya no está disponible.</string>
+
+    <!-- Detalle del trabajo -->
+    <string name="detail_assigned_to">Asignado a %1$s</string>
+    <string name="detail_assigned_nobody">Todavía sin asignar</string>
+    <string name="detail_client">Cliente</string>
+    <string name="detail_call">Llamar</string>
+    <string name="detail_open_maps">Abrir en Maps</string>
+    <string name="detail_share_tracking">Compartir enlace</string>
+    <string name="detail_new_tracking">Nuevo enlace</string>
+    <string name="detail_notes">Notas</string>
+    <string name="detail_finished">Este trabajo está terminado.</string>
+    <string name="detail_cancelled">Este trabajo se canceló.</string>
+    <string name="detail_share_report">Compartir informe</string>
+    <string name="detail_open_report">Abrir informe</string>
+    <string name="detail_edit">Editar trabajo</string>
+    <string name="detail_cancel_this">Cancelar este trabajo</string>
+    <string name="finish_dialog_title">¿Terminar con pasos pendientes?</string>
+    <plurals name="finish_dialog_body">
+        <item quantity="one">Queda %1$d paso sin tildar.</item>
+        <item quantity="many">Quedan %1$d pasos sin tildar.</item>
+        <item quantity="other">Quedan %1$d pasos sin tildar.</item>
+    </plurals>
+    <string name="finish_anyway">Terminar igual</string>
+    <string name="new_link_title">¿Crear un enlace nuevo?</string>
+    <string name="new_link_body">El enlace anterior dejará de funcionar.</string>
+    <string name="new_link_confirm">Nuevo enlace</string>
+    <string name="cancel_dialog_title">¿Cancelar este trabajo?</string>
+    <string name="cancel_dialog_body">El técnico lo va a ver como cancelado. No se puede deshacer.</string>
+    <string name="cancel_dialog_confirm">Cancelar trabajo</string>
+    <string name="cancel_dialog_keep">No cancelar</string>
+    <string name="quotes_title">Presupuestos</string>
+    <string name="quotes_loading">Cargando presupuestos…</string>
+    <string name="quotes_new">Nuevo presupuesto</string>
+    <string name="checklist_title">Lista de pasos</string>
+    <string name="checklist_remove">Quitar</string>
+    <string name="checklist_add_hint">Agregar un paso</string>
+    <string name="checklist_add">Agregar</string>
+
+    <!-- Botones de formularios -->
+    <string name="action_ok">Aceptar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_save_changes">Guardar cambios</string>
+
+    <!-- Fotos y firma -->
+    <string name="photos_before">Fotos del antes</string>
+    <string name="photos_after">Fotos del después</string>
+    <string name="photo_take">Sacar foto</string>
+    <string name="photo_gallery">Desde la galería</string>
+    <string name="photo_waiting">En espera</string>
+    <string name="photo_delete_title">¿Eliminar esta foto?</string>
+    <string name="photo_delete_body">Se elimina para todos. No se puede deshacer.</string>
+    <string name="signature_signed_by">Firmado por %1$s</string>
+    <string name="signature_get">Pedir la firma del cliente</string>
+    <string name="signature_again">Firmar de nuevo</string>
+    <string name="signature_ask_name">Pedile a %1$s que firme en el recuadro para confirmar que se hizo \"%2$s\".</string>
+    <string name="signature_ask_client">Pedile al cliente que firme en el recuadro para confirmar que se hizo \"%1$s\".</string>
+    <string name="signature_here">Firmá acá</string>
+    <string name="signature_clear">Borrar</string>
+    <string name="signature_name">Nombre de quien firma</string>
+    <string name="signature_saving">Guardando…</string>
+    <string name="signature_save">Guardar firma</string>
+
+    <!-- Formulario de trabajo -->
+    <string name="job_editor_add_client_first">Primero agregá un cliente: los trabajos son siempre para un cliente.</string>
+    <string name="job_editor_add_client">Agregar un cliente</string>
+    <string name="job_editor_add_new_client">Agregar cliente nuevo</string>
+    <string name="job_editor_client">Cliente</string>
+    <string name="job_editor_title">Qué hay que hacer</string>
+    <string name="job_editor_title_hint">Por ejemplo: instalar un split en el dormitorio</string>
+    <string name="job_editor_day">Día</string>
+    <string name="job_editor_from">Desde</string>
+    <string name="job_editor_to">Hasta</string>
+    <string name="job_editor_assigned_to">Asignado a</string>
+    <string name="job_editor_owner_option">%1$s (dueño)</string>
+    <string name="job_editor_notes">Notas para el técnico</string>
+    <string name="job_editor_create">Crear trabajo</string>
+    <string name="job_editor_checklist_hint">Después de crear el trabajo podés agregar una lista de pasos para el técnico.</string>
+    <string name="job_editor_starts_at">Empieza a las</string>
+    <string name="job_editor_ends_at">Termina a las</string>
+
+    <!-- Clientes -->
+    <string name="clients_empty">Todavía no hay clientes. Tocá Nuevo cliente para agregar el primero.</string>
+    <string name="client_edit">Editar cliente</string>
+    <string name="client_name">Nombre</string>
+    <string name="client_phone">Teléfono</string>
+    <string name="client_address">Dirección</string>
+    <string name="client_on_map">Ubicación: en el mapa</string>
+    <string name="client_not_on_map">Ubicación: no está en el mapa</string>
+    <string name="client_add">Agregar cliente</string>
+    <string name="client_pin_title">Marcar punto: %1$s</string>
+
+    <!-- Datos del negocio -->
+    <string name="business_intro">Estos datos van arriba de tus presupuestos e informes de trabajo.</string>
+    <string name="business_logo">Logo</string>
+    <string name="business_logo_missing">El logo todavía no está en este teléfono.</string>
+    <string name="business_logo_choose">Elegir logo</string>
+    <string name="business_logo_change">Cambiar logo</string>
+    <string name="business_logo_remove">Quitar logo</string>
+    <string name="business_tax_id">CUIT</string>
+    <string name="business_currency">Moneda</string>
+    <string name="business_currency_hint">Los presupuestos nuevos la usan. Los guardados conservan la suya.</string>
+
+    <!-- Mapa de trabajos -->
+    <string name="map_no_jobs">Hoy no hay trabajos en el mapa.</string>
+    <string name="map_open_job">Abrir trabajo</string>
+    <string name="map_navigate">Cómo llegar</string>
+    <string name="map_not_placed">Sin ubicar: %1$d</string>
+    <string name="map_needs_internet">El mapa necesita internet</string>
+    <string name="map_use_spot">Usar este punto</string>
+    <string name="map_ios_later">El mapa llega al iPhone más adelante</string>
+
+    <!-- Formulario de presupuesto -->
+    <string name="quote_item">Ítem %1$d</string>
+    <string name="quote_qty">Cant.</string>
+    <string name="quote_unit_price">Precio unitario (%1$s)</string>
+    <string name="quote_add_item">Agregar ítem</string>
+    <string name="quote_tax">Impuesto</string>
+    <string name="quote_tax_none">Ninguno</string>
+    <string name="quote_tax_percent">Impuesto %</string>
+    <string name="quote_notes">Notas para el cliente</string>
+    <string name="quote_status">Estado</string>
+    <string name="quote_share_pdf">Compartir PDF</string>
+    <string name="quote_open_pdf">Abrir PDF</string>
+    <string name="quote_delete">Eliminar presupuesto</string>
+    <string name="quote_save">Guardar presupuesto</string>
+    <string name="quote_save_hint">Guardá tus cambios para compartir o abrir el PDF.</string>
+    <string name="quote_delete_title">¿Eliminar %1$s?</string>
+    <string name="quote_delete_body">El presupuesto se elimina para siempre. Su número no se vuelve a usar.</string>
+</resources>

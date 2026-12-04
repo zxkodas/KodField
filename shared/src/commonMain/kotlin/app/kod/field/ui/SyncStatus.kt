@@ -26,8 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import app.kod.field.get
 import app.kod.field.jobs.RefusedGroup
 import app.kod.field.jobs.SyncStatus
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The top bar's status: refused changes first (tap to see them), then changes on their way or
@@ -46,15 +50,15 @@ fun SyncIndicator(live: Boolean, sync: SyncStatus, onOpenRefused: () -> Unit) {
                 modifier = Modifier.clickable(onClick = onOpenRefused),
             ) {
                 Text(
-                    if (count == 1) "1 not saved" else "$count not saved",
+                    pluralStringResource(Res.plurals.sync_not_saved, count, count),
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
         }
-        sync.waiting > 0 && live -> Status(dot = null, text = "Saving ${sync.waiting}…", busy = true)
-        sync.waiting > 0 -> Status(dot = colors.outline, text = "Offline · ${sync.waiting} waiting", busy = false)
-        else -> Status(dot = if (live) LiveGreen else colors.outline, text = if (live) "Live" else "Offline", busy = false)
+        sync.waiting > 0 && live -> Status(dot = null, text = stringResource(Res.string.sync_saving, sync.waiting), busy = true)
+        sync.waiting > 0 -> Status(dot = colors.outline, text = stringResource(Res.string.sync_offline_waiting, sync.waiting), busy = false)
+        else -> Status(dot = if (live) LiveGreen else colors.outline, text = stringResource(if (live) Res.string.sync_live else Res.string.sync_offline), busy = false)
     }
 }
 
@@ -77,34 +81,34 @@ private val LiveGreen = Color(0xFF2E9D57)
 fun RefusedDialog(groups: List<RefusedGroup>, onDiscard: (String) -> Unit, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Changes not saved") },
+        title = { Text(stringResource(Res.string.refused_title)) },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
             ) {
                 Text(
-                    "The server didn't accept these changes made on this phone, so they were left out.",
+                    stringResource(Res.string.refused_body),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 groups.forEachIndexed { index, group ->
                     if (index > 0) HorizontalDivider()
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(group.jobTitle, style = MaterialTheme.typography.titleSmall)
-                        Text(group.reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                        Text(group.reason.get(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                         Text(
-                            "Not saved: " + group.items.joinToString(", "),
+                            stringResource(Res.string.refused_not_saved, group.items.map { it.get() }.joinToString(", ")),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         TextButton(onClick = { onDiscard(group.jobId) }, modifier = Modifier.align(Alignment.End)) {
-                            Text("Discard")
+                            Text(stringResource(Res.string.action_discard))
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.action_close)) } },
     )
 }
 
@@ -113,19 +117,11 @@ fun RefusedDialog(groups: List<RefusedGroup>, onDiscard: (String) -> Unit, onClo
 fun SignOutWarning(waiting: Int, onSignOut: () -> Unit, onCancel: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text("Sign out now?") },
-        text = {
-            Text(
-                if (waiting == 1) {
-                    "1 change made on this phone hasn't reached the server yet. Signing out deletes it."
-                } else {
-                    "$waiting changes made on this phone haven't reached the server yet. Signing out deletes them."
-                },
-            )
-        },
+        title = { Text(stringResource(Res.string.signout_title)) },
+        text = { Text(pluralStringResource(Res.plurals.signout_body, waiting, waiting)) },
         confirmButton = {
-            TextButton(onClick = onSignOut) { Text("Sign out anyway", color = MaterialTheme.colorScheme.error) }
+            TextButton(onClick = onSignOut) { Text(stringResource(Res.string.signout_anyway), color = MaterialTheme.colorScheme.error) }
         },
-        dismissButton = { TextButton(onClick = onCancel) { Text("Stay signed in") } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(Res.string.signout_stay)) } },
     )
 }

@@ -12,6 +12,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
 import app.kod.field.account.FormState
 import app.kod.field.account.Validation
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun AuthScreen(
@@ -31,25 +33,25 @@ fun AuthScreen(
     }
 
     FormPage {
-        Text("Kod Field", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(Res.string.app_title), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
         Text(
-            if (creating) "Create your account" else "Sign in to your team",
+            stringResource(if (creating) Res.string.auth_create_title else Res.string.auth_sign_in_title),
             style = MaterialTheme.typography.titleMedium,
         )
-        Field(email, { email = it }, "Email", keyboardType = KeyboardType.Email)
+        Field(email, { email = it }, stringResource(Res.string.auth_email), keyboardType = KeyboardType.Email)
         PasswordField(
             password,
-            "Password",
-            supportingText = if (creating) "At least ${Validation.MIN_PASSWORD_LENGTH} characters" else null,
+            stringResource(Res.string.auth_password),
+            supportingText = if (creating) stringResource(Res.string.auth_password_hint, Validation.MIN_PASSWORD_LENGTH) else null,
             onDone = ::submit,
         )
         FormMessage(form)
-        PrimaryButton(if (creating) "Create account" else "Sign in", form.busy, ::submit)
+        PrimaryButton(stringResource(if (creating) Res.string.auth_create else Res.string.auth_sign_in), form.busy, ::submit)
         TextButton(onClick = {
             creating = !creating
             onModeChange()
         }) {
-            Text(if (creating) "I already have an account" else "New here? Create an account")
+            Text(stringResource(if (creating) Res.string.auth_have_account else Res.string.auth_new_here))
         }
     }
 }

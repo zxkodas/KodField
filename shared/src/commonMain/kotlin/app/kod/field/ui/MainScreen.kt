@@ -38,12 +38,21 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kod.field.account.FormState
 import app.kod.field.data.Role
+import app.kod.field.get
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.StringResource
 import app.kod.field.jobs.JobsViewModel
 import app.kod.field.push.NotificationPermissionEffect
 import app.kod.field.push.OpenRequests
 import kotlin.uuid.Uuid
 
-private enum class Tab(val label: String) { Jobs("Jobs"), Clients("Clients"), Team("Team") }
+private enum class Tab(val label: StringResource) {
+    Jobs(Res.string.tab_jobs),
+    Clients(Res.string.tab_clients),
+    Team(Res.string.tab_team),
+}
 
 /**
  * Everything after sign-in. Owners get Jobs, Clients and Team; workers get their jobs and the
@@ -77,6 +86,8 @@ fun MainScreen(
     val screens = rememberSaveableStateHolder()
     var showRefused by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf<Int?>(null) }
+    val refusedNotice = stringResource(Res.string.refused_snackbar)
+    val messageText = state.message?.message?.get()
 
     // Tell once when the server refuses something; the top bar keeps showing it until dismissed.
     val refusedCount = state.sync.refused.sumOf { it.items.size }
@@ -85,12 +96,12 @@ fun MainScreen(
         if (refusedCount == 0) showRefused = false
         val more = refusedCount > seenRefused
         seenRefused = refusedCount
-        if (more) snackbar.showSnackbar("Some changes weren't saved. Tap \"not saved\" at the top to see why.")
+        if (more) snackbar.showSnackbar(refusedNotice)
     }
 
     LaunchedEffect(state.message) {
-        state.message?.let {
-            snackbar.showSnackbar(it.message)
+        if (messageText != null) {
+            snackbar.showSnackbar(messageText)
             jobsVm.messageShown()
         }
     }
@@ -126,8 +137,8 @@ fun MainScreen(
                         val job = id?.let { state.job(it) }
                         if (job == null) {
                             // Gone (reassigned or deleted) or not loaded yet.
-                            EditorPage(title = "Job", onBack = ::pop) {
-                                if (state.loading) CenteredProgress() else EmptyMessage("This job is no longer available.")
+                            EditorPage(title = stringResource(Res.string.title_job), onBack = ::pop) {
+                                if (state.loading) CenteredProgress() else EmptyMessage(stringResource(Res.string.job_gone))
                             }
                         } else {
                             JobDetail(
@@ -164,9 +175,9 @@ fun MainScreen(
                         val job = state.job(jobId)
                         val quote = quotes.takeIf { it.jobId == jobId }?.quote(quoteId)
                         when {
-                            job == null -> EditorPage(title = "Quote", onBack = ::pop) { EmptyMessage("This job is no longer available.") }
-                            quoteRef != "new" && quote == null -> EditorPage(title = "Quote", onBack = ::pop) {
-                                if (quotes.loading) CenteredProgress() else EmptyMessage("This quote is no longer there.")
+                            job == null -> EditorPage(title = stringResource(Res.string.title_quote), onBack = ::pop) { EmptyMessage(stringResource(Res.string.job_gone)) }
+                            quoteRef != "new" && quote == null -> EditorPage(title = stringResource(Res.string.title_quote), onBack = ::pop) {
+                                if (quotes.loading) CenteredProgress() else EmptyMessage(stringResource(Res.string.quote_gone))
                             }
                             else -> QuoteEditor(
                                 job = job,
@@ -202,7 +213,7 @@ fun MainScreen(
                     "sign" -> {
                         val job = id?.let { state.job(it) }
                         if (job == null) {
-                            EditorPage(title = "Client signature", onBack = ::pop) { EmptyMessage("This job is no longer available.") }
+                            EditorPage(title = stringResource(Res.string.title_signature), onBack = ::pop) { EmptyMessage(stringResource(Res.string.job_gone)) }
                         } else {
                             SignaturePad(
                                 job = job,
@@ -225,7 +236,7 @@ fun MainScreen(
                     "pin" -> {
                         val client = id?.let { state.client(it) }
                         if (client == null) {
-                            EditorPage(title = "Set pin", onBack = ::pop) { EmptyMessage("This client is no longer available.") }
+                            EditorPage(title = stringResource(Res.string.title_set_pin), onBack = ::pop) { EmptyMessage(stringResource(Res.string.client_gone)) }
                         } else {
                             PinPage(client = client, editor = editor, onSave = { jobsVm.setClientPosition(client, it, ::pop) }, onBack = ::pop)
                         }
@@ -258,7 +269,7 @@ fun MainScreen(
                             Tab(
                                 selected = item == tab,
                                 onClick = { tabIndex = index },
-                                text = { Text(item.label) },
+                                text = { Text(stringResource(item.label)) },
                                 unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -268,8 +279,8 @@ fun MainScreen(
             snackbarHost = { SnackbarHost(snackbar) },
             floatingActionButton = {
                 when {
-                    isOwner && tab == Tab.Jobs -> ExtendedFloatingActionButton(onClick = { push("job:new") }) { Text("New job") }
-                    isOwner && tab == Tab.Clients -> ExtendedFloatingActionButton(onClick = { push("client:new") }) { Text("New client") }
+                    isOwner && tab == Tab.Jobs -> ExtendedFloatingActionButton(onClick = { push("job:new") }) { Text(stringResource(Res.string.fab_new_job)) }
+                    isOwner && tab == Tab.Clients -> ExtendedFloatingActionButton(onClick = { push("client:new") }) { Text(stringResource(Res.string.fab_new_client)) }
                     else -> Unit
                 }
             },
@@ -341,7 +352,7 @@ fun EditorPage(title: String, onBack: () -> Unit, content: @Composable ColumnSco
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onBack) { Text("← Back") }
+                TextButton(onClick = onBack) { Text(stringResource(Res.string.action_back)) }
                 Text(title, style = MaterialTheme.typography.titleLarge)
             }
             FormPage(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)), content = content)

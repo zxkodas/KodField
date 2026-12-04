@@ -31,6 +31,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.kod.field.account.FormState
+import app.kod.field.get
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** A centered, scrollable column that stays readable on tablets and clear of the keyboard. */
 @Composable
@@ -105,10 +108,10 @@ fun PasswordField(state: TextFieldState, label: String, supportingText: String? 
 @Composable
 fun FormMessage(form: FormState) {
     form.error?.let {
-        Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        Text(it.message.get(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
     }
     form.notice?.let {
-        Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(it), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

@@ -1,5 +1,7 @@
 package app.kod.field.jobs
 
+import app.kod.field.UiText
+import app.kod.field.resources.*
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -36,13 +38,14 @@ object Schedule {
         JobStatus.entries.associateWith { status -> jobs.count { it.status == status } }
 
     /** "Today", "Tomorrow", "Yesterday", or "Wed 9 Dec" (with the year when it isn't this year). */
-    fun dayLabel(date: LocalDate, today: LocalDate): String = when (date) {
-        today -> "Today"
-        today.plus(1, DateTimeUnit.DAY) -> "Tomorrow"
-        today.minus(1, DateTimeUnit.DAY) -> "Yesterday"
-        else -> buildString {
-            append(date.dayOfWeek.shortName()).append(' ').append(date.day).append(' ').append(date.month.shortName())
-            if (date.year != today.year) append(' ').append(date.year)
+    fun dayLabel(date: LocalDate, today: LocalDate): UiText = when (date) {
+        today -> UiText(Res.string.day_today)
+        today.plus(1, DateTimeUnit.DAY) -> UiText(Res.string.day_tomorrow)
+        today.minus(1, DateTimeUnit.DAY) -> UiText(Res.string.day_yesterday)
+        else -> if (date.year != today.year) {
+            UiText(Res.string.date_short_year, weekday(date.dayOfWeek), date.day, month(date.month), date.year)
+        } else {
+            UiText(Res.string.date_short, weekday(date.dayOfWeek), date.day, month(date.month))
         }
     }
 
@@ -51,22 +54,39 @@ object Schedule {
         time(start.toLocalDateTime(zone).time) + "–" + time(end.toLocalDateTime(zone).time)
 
     /** "3 Dec 2026", as printed on quotes and reports. */
-    fun longDate(date: LocalDate): String = "${date.day} ${date.month.shortName()} ${date.year}"
+    fun longDate(date: LocalDate): UiText = UiText(Res.string.date_long, date.day, month(date.month), date.year)
 
     fun time(time: LocalTime): String =
         time.hour.toString().padStart(2, '0') + ":" + time.minute.toString().padStart(2, '0')
 
     fun at(date: LocalDate, time: LocalTime, zone: TimeZone): Instant = LocalDateTime(date, time).toInstant(zone)
 
-    private fun DayOfWeek.shortName() = when (this) {
-        DayOfWeek.MONDAY -> "Mon"
-        DayOfWeek.TUESDAY -> "Tue"
-        DayOfWeek.WEDNESDAY -> "Wed"
-        DayOfWeek.THURSDAY -> "Thu"
-        DayOfWeek.FRIDAY -> "Fri"
-        DayOfWeek.SATURDAY -> "Sat"
-        DayOfWeek.SUNDAY -> "Sun"
-    }
+    private fun weekday(day: DayOfWeek) = UiText(
+        when (day) {
+            DayOfWeek.MONDAY -> Res.string.weekday_mon
+            DayOfWeek.TUESDAY -> Res.string.weekday_tue
+            DayOfWeek.WEDNESDAY -> Res.string.weekday_wed
+            DayOfWeek.THURSDAY -> Res.string.weekday_thu
+            DayOfWeek.FRIDAY -> Res.string.weekday_fri
+            DayOfWeek.SATURDAY -> Res.string.weekday_sat
+            DayOfWeek.SUNDAY -> Res.string.weekday_sun
+        },
+    )
 
-    private fun Month.shortName() = name.lowercase().replaceFirstChar { it.uppercase() }.take(3)
+    private fun month(month: Month) = UiText(
+        when (month) {
+            Month.JANUARY -> Res.string.month_jan
+            Month.FEBRUARY -> Res.string.month_feb
+            Month.MARCH -> Res.string.month_mar
+            Month.APRIL -> Res.string.month_apr
+            Month.MAY -> Res.string.month_may
+            Month.JUNE -> Res.string.month_jun
+            Month.JULY -> Res.string.month_jul
+            Month.AUGUST -> Res.string.month_aug
+            Month.SEPTEMBER -> Res.string.month_sep
+            Month.OCTOBER -> Res.string.month_oct
+            Month.NOVEMBER -> Res.string.month_nov
+            Month.DECEMBER -> Res.string.month_dec
+        },
+    )
 }

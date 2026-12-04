@@ -1,0 +1,397 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_title">Kod Field</string>
+
+    <!-- Errors on the job, client, quote and business screens -->
+    <string name="error_job_not_found">That job is no longer available. It may have been reassigned.</string>
+    <string name="error_status_invalid">That status change isn\'t allowed. The list has been refreshed.</string>
+    <string name="error_not_owner">Only the company owner can do that.</string>
+    <string name="error_invalid_title">Give the job a short title (up to %1$d characters).</string>
+    <string name="error_invalid_description">The notes are too long (up to %1$d characters).</string>
+    <string name="error_invalid_window">The job has to end after it starts.</string>
+    <string name="error_no_client">Pick a client for the job, or add one first.</string>
+    <string name="error_invalid_client_name">Give the client a name (up to %1$d characters).</string>
+    <string name="error_invalid_phone">That phone number doesn\'t look right.</string>
+    <string name="error_invalid_address">The address is too long (up to %1$d characters).</string>
+    <string name="error_client_invalid">That client can\'t be used. It may have been removed.</string>
+    <string name="error_assignee_invalid">That person isn\'t on the team anymore. Pick someone else.</string>
+    <string name="error_item_not_found">That checklist item is no longer there. The list has been refreshed.</string>
+    <string name="error_job_closed">This job is finished, so it can\'t be changed anymore.</string>
+    <string name="error_invalid_item_text">Checklist items need text (up to %1$d characters).</string>
+    <string name="error_job_invalid">That job is no longer available.</string>
+    <string name="error_invalid_signer_name">Write the name of the person signing.</string>
+    <string name="error_empty_signature">Ask the client to sign in the box first.</string>
+    <string name="error_invalid_signature">That signature couldn\'t be saved. Clear it and sign again.</string>
+    <string name="error_photo_failed">The photo couldn\'t be saved. Try again.</string>
+    <string name="error_invalid_items">A quote needs between 1 and %1$d items.</string>
+    <string name="error_invalid_item_description">Each item needs a description (up to %1$d characters).</string>
+    <string name="error_invalid_quantity">Check the quantities: more than 0, with up to 2 decimals.</string>
+    <string name="error_invalid_unit_price">Check the prices: a number like 12.345,67.</string>
+    <string name="error_invalid_tax_rate">The tax has to be between 0% and 100%.</string>
+    <string name="error_invalid_quote_notes">The notes are too long (up to %1$d characters).</string>
+    <string name="error_quote_not_found">That quote is no longer there. The list has been refreshed.</string>
+    <string name="error_invalid_business_name">Give the business a name (up to %1$d characters).</string>
+    <string name="error_invalid_email">That email address doesn\'t look right.</string>
+    <string name="error_invalid_tax_id">The tax ID is too long (up to %1$d characters).</string>
+    <string name="error_invalid_currency">Pick ARS, USD or EUR.</string>
+    <string name="error_not_placed">Couldn\'t place this address on the map. You can set the pin.</string>
+    <string name="error_invalid_push_token">That phone can\'t get notifications.</string>
+    <string name="error_invalid_logo">That logo couldn\'t be saved. Pick a PNG or JPEG image and try again.</string>
+    <string name="error_report_photos_missing">Some photos aren\'t on this phone yet. Connect to the internet and try again.</string>
+    <string name="error_pdf_failed">The PDF couldn\'t be made. Try again.</string>
+    <string name="error_no_pdf_app">There\'s no app on this phone that opens PDFs. Use Share instead.</string>
+    <string name="error_needs_connection">Jobs, clients, quotes and business details need a connection to create or edit. Try again when you\'re back online.</string>
+    <string name="error_signed_out">Your session ended. Sign in again.</string>
+    <string name="error_network">Can\'t reach the server. Check your connection and try again.</string>
+    <string name="error_unknown">Something went wrong. Try again.</string>
+
+    <!-- Errors on the account screens -->
+    <string name="account_error_invalid_credentials">Wrong email or password.</string>
+    <string name="account_error_email_taken">There\'s already an account with this email. Sign in instead.</string>
+    <string name="account_error_email_not_confirmed">Confirm your email first: open the link we sent you, then sign in.</string>
+    <string name="account_error_weak_password">Pick a stronger password: at least %1$d characters.</string>
+    <string name="account_error_already_member">You\'re already part of a company.</string>
+    <string name="account_error_invite_invalid">That code doesn\'t work. It may be wrong, already used, or expired. Ask for a new one.</string>
+    <string name="account_error_invalid_name">Names can\'t be empty.</string>
+    <string name="account_error_name_looks_like_code">That business name looks like an invite code. To join a team, pick \"I have a code\". To keep this name, tap Create again.</string>
+
+    <!-- Shared buttons -->
+    <string name="action_try_again">Try again</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="action_done">Done</string>
+    <string name="action_discard">Discard</string>
+    <string name="action_close">Close</string>
+
+    <!-- App -->
+    <string name="not_configured">No backend configured. Add supabase.url and supabase.publishableKey to local.properties and rebuild.</string>
+
+    <!-- Sign in -->
+    <string name="auth_create_title">Create your account</string>
+    <string name="auth_sign_in_title">Sign in to your team</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_password_hint">At least %1$d characters</string>
+    <string name="auth_create">Create account</string>
+    <string name="auth_sign_in">Sign in</string>
+    <string name="auth_have_account">I already have an account</string>
+    <string name="auth_new_here">New here? Create an account</string>
+    <string name="account_notice_check_inbox">Check your inbox: open the confirmation link, then sign in.</string>
+
+    <!-- Team setup -->
+    <string name="setup_title">Set up your team</string>
+    <string name="setup_signed_in_as">Signed in as %1$s</string>
+    <string name="setup_question">Are you starting a business account, or joining a team?</string>
+    <string name="setup_own">I own the business</string>
+    <string name="setup_have_code">I have a code</string>
+    <string name="setup_your_name">Your name</string>
+    <string name="setup_invite_code">Invite code</string>
+    <string name="setup_invite_hint">8 characters, from the business owner</string>
+    <string name="setup_business_name">Business name</string>
+    <string name="setup_looks_like_code">This looks like an invite code. If the owner sent it to you, pick \"I have a code\".</string>
+    <string name="setup_join">Join the team</string>
+    <string name="setup_create">Create the business</string>
+
+    <!-- Team -->
+    <string name="team_title">Team (%1$d)</string>
+    <string name="team_member_you">%1$s (you)</string>
+    <string name="team_invite_help">Add a worker by sending them a code. They enter it after creating their account.</string>
+    <string name="team_invite_button">Invite a worker</string>
+    <string name="team_business_details">Business details</string>
+    <string name="invite_dialog_title">Invite code</string>
+    <string name="invite_dialog_body">Send it to your worker. It works once and expires in 7 days.</string>
+    <string name="role_owner">Owner</string>
+    <string name="role_worker">Worker</string>
+
+    <!-- Sync status and refused changes -->
+    <plurals name="sync_not_saved">
+        <item quantity="one">%1$d not saved</item>
+        <item quantity="other">%1$d not saved</item>
+    </plurals>
+    <string name="sync_saving">Saving %1$d…</string>
+    <string name="sync_offline_waiting">Offline · %1$d waiting</string>
+    <string name="sync_live">Live</string>
+    <string name="sync_offline">Offline</string>
+    <string name="refused_title">Changes not saved</string>
+    <string name="refused_body">The server didn\'t accept these changes made on this phone, so they were left out.</string>
+    <string name="refused_not_saved">Not saved: %1$s</string>
+    <string name="refused_job_removed">This job was removed or given to someone else.</string>
+    <string name="refused_cancelled">The owner cancelled this job.</string>
+    <string name="refused_done">This job was already finished.</string>
+    <string name="signout_title">Sign out now?</string>
+    <plurals name="signout_body">
+        <item quantity="one">%1$d change made on this phone hasn\'t reached the server yet. Signing out deletes it.</item>
+        <item quantity="other">%1$d changes made on this phone haven\'t reached the server yet. Signing out deletes them.</item>
+    </plurals>
+    <string name="signout_anyway">Sign out anyway</string>
+    <string name="signout_stay">Stay signed in</string>
+
+    <!-- Queued change labels (listed when the server refuses them) -->
+    <string name="change_tick">Checklist tick</string>
+    <string name="change_untick">Checklist untick</string>
+    <string name="change_new_item">New checklist item \"%1$s\"</string>
+    <string name="change_removed_item">Removed checklist item</string>
+    <string name="change_photo_before">Before photo</string>
+    <string name="change_photo_after">After photo</string>
+    <string name="change_deleted_photo">Deleted photo</string>
+    <string name="change_signature">Client signature</string>
+
+    <!-- Job and quote statuses -->
+    <string name="status_scheduled">Scheduled</string>
+    <string name="status_on_the_way">On the way</string>
+    <string name="status_in_progress">In progress</string>
+    <string name="status_done">Done</string>
+    <string name="status_cancelled">Cancelled</string>
+    <string name="action_schedule">Schedule</string>
+    <string name="action_on_my_way">I\'m on my way</string>
+    <string name="action_start_job">Start the job</string>
+    <string name="action_finish_job">Finish the job</string>
+    <string name="action_cancel_job">Cancel the job</string>
+    <string name="mark_as_scheduled">Mark as scheduled</string>
+    <string name="mark_as_on_the_way">Mark as on the way</string>
+    <string name="mark_as_in_progress">Mark as in progress</string>
+    <string name="mark_as_done">Mark as done</string>
+    <string name="mark_as_cancelled">Mark as cancelled</string>
+    <string name="jobs_empty_scheduled">No jobs are scheduled.</string>
+    <string name="jobs_empty_on_the_way">No jobs are on the way.</string>
+    <string name="jobs_empty_in_progress">No jobs are in progress.</string>
+    <string name="jobs_empty_done">No jobs are done.</string>
+    <string name="jobs_empty_cancelled">No jobs are cancelled.</string>
+    <string name="quote_status_draft">Draft</string>
+    <string name="quote_status_sent">Sent</string>
+    <string name="quote_status_accepted">Accepted</string>
+    <string name="quote_status_declined">Declined</string>
+    <string name="photo_before">Before</string>
+    <string name="photo_after">After</string>
+
+    <!-- Dates -->
+    <string name="day_today">Today</string>
+    <string name="day_tomorrow">Tomorrow</string>
+    <string name="day_yesterday">Yesterday</string>
+    <string name="date_short">%1$s %2$d %3$s</string>
+    <string name="date_short_year">%1$s %2$d %3$s %4$d</string>
+    <string name="date_long">%1$d %2$s %3$d</string>
+    <string name="weekday_mon">Mon</string>
+    <string name="weekday_tue">Tue</string>
+    <string name="weekday_wed">Wed</string>
+    <string name="weekday_thu">Thu</string>
+    <string name="weekday_fri">Fri</string>
+    <string name="weekday_sat">Sat</string>
+    <string name="weekday_sun">Sun</string>
+    <string name="month_jan">Jan</string>
+    <string name="month_feb">Feb</string>
+    <string name="month_mar">Mar</string>
+    <string name="month_apr">Apr</string>
+    <string name="month_may">May</string>
+    <string name="month_jun">Jun</string>
+    <string name="month_jul">Jul</string>
+    <string name="month_aug">Aug</string>
+    <string name="month_sep">Sep</string>
+    <string name="month_oct">Oct</string>
+    <string name="month_nov">Nov</string>
+    <string name="month_dec">Dec</string>
+
+    <!-- Sharing -->
+    <string name="tracking_greeting">Hi</string>
+    <string name="tracking_greeting_name">Hi %1$s</string>
+    <string name="tracking_message">%1$s, you can follow your visit from %2$s here: %3$s</string>
+    <string name="share_subject_quote">Quote %1$s</string>
+    <string name="share_subject_report">Job report: %1$s</string>
+    <string name="file_quote">Quote</string>
+    <string name="file_report">Report</string>
+
+    <!-- Notifications -->
+    <string name="push_assigned_title">New job: %1$s</string>
+    <string name="push_done_title">Job done: %1$s</string>
+    <string name="push_done_body">Finished</string>
+    <string name="push_done_body_by">Finished by %1$s</string>
+    <string name="push_when">%1$s, %2$s</string>
+
+    <!-- PDFs -->
+    <string name="pdf_quote_title">QUOTE</string>
+    <string name="pdf_report_title">JOB REPORT</string>
+    <string name="pdf_date">Date</string>
+    <string name="pdf_valid_until">Valid until</string>
+    <string name="pdf_for">For</string>
+    <string name="pdf_job">Job</string>
+    <string name="pdf_client">Client</string>
+    <string name="pdf_description">Description</string>
+    <string name="pdf_qty">Qty</string>
+    <string name="pdf_unit_price">Unit price</string>
+    <string name="pdf_amount">Amount</string>
+    <string name="pdf_subtotal">Subtotal</string>
+    <string name="pdf_total">Total</string>
+    <string name="pdf_notes">Notes</string>
+    <string name="pdf_work_requested">Work requested</string>
+    <string name="pdf_client_signature">Client signature</string>
+    <string name="pdf_not_signed">Not signed</string>
+    <string name="pdf_technician">Technician</string>
+    <string name="pdf_status">Status</string>
+    <string name="pdf_when">When</string>
+    <string name="pdf_quote_word">Quote</string>
+    <string name="pdf_report_word">Job report</string>
+    <string name="pdf_tax_line">Tax (%1$s%)</string>
+    <string name="pdf_tax_id">Tax ID: %1$s</string>
+    <string name="pdf_checklist">Checklist (%1$d/%2$d done)</string>
+    <string name="pdf_signed_by">Signed by %1$s on %2$s</string>
+    <string name="pdf_page">Page %1$d of %2$d</string>
+
+    <!-- Jobs list -->
+    <string name="action_retry">Retry</string>
+    <string name="action_go_back">Go back</string>
+    <string name="action_back">← Back</string>
+    <string name="jobs_list">List</string>
+    <string name="jobs_map">Map</string>
+    <string name="jobs_filter_all">All %1$d</string>
+    <string name="jobs_filter_status">%1$s %2$d</string>
+    <string name="jobs_empty_no_clients">Add your first client in the Clients tab, then create a job for them here.</string>
+    <string name="jobs_empty_owner">No jobs yet. Tap New job to schedule one.</string>
+    <string name="jobs_empty_worker">No jobs assigned to you yet. New ones appear here as soon as they\'re assigned.</string>
+    <string name="job_card_checklist">Checklist %1$s</string>
+    <string name="job_card_waiting">Saved on this phone · waiting to sync</string>
+    <string name="job_unassigned">Unassigned</string>
+
+    <!-- Main screen -->
+    <string name="tab_jobs">Jobs</string>
+    <string name="tab_clients">Clients</string>
+    <string name="tab_team">Team</string>
+    <string name="fab_new_job">New job</string>
+    <string name="fab_new_client">New client</string>
+    <string name="refused_snackbar">Some changes weren\'t saved. Tap \"not saved\" at the top to see why.</string>
+    <string name="title_job">Job</string>
+    <string name="title_quote">Quote</string>
+    <string name="title_signature">Client signature</string>
+    <string name="title_set_pin">Set pin</string>
+    <string name="job_gone">This job is no longer available.</string>
+    <string name="quote_gone">This quote is no longer there.</string>
+    <string name="client_gone">This client is no longer available.</string>
+
+    <!-- Job detail -->
+    <string name="detail_assigned_to">Assigned to %1$s</string>
+    <string name="detail_assigned_nobody">Assigned to nobody yet</string>
+    <string name="detail_client">Client</string>
+    <string name="detail_call">Call</string>
+    <string name="detail_open_maps">Open in Maps</string>
+    <string name="detail_share_tracking">Share tracking link</string>
+    <string name="detail_new_tracking">New tracking link</string>
+    <string name="detail_notes">Notes</string>
+    <string name="detail_finished">This job is finished.</string>
+    <string name="detail_cancelled">This job was cancelled.</string>
+    <string name="detail_share_report">Share report</string>
+    <string name="detail_open_report">Open report</string>
+    <string name="detail_edit">Edit job</string>
+    <string name="detail_cancel_this">Cancel this job</string>
+    <string name="finish_dialog_title">Finish with steps left?</string>
+    <plurals name="finish_dialog_body">
+        <item quantity="one">%1$d checklist step isn\'t ticked.</item>
+        <item quantity="other">%1$d checklist steps aren\'t ticked.</item>
+    </plurals>
+    <string name="finish_anyway">Finish anyway</string>
+    <string name="new_link_title">Make a new tracking link?</string>
+    <string name="new_link_body">The old link will stop working.</string>
+    <string name="new_link_confirm">New link</string>
+    <string name="cancel_dialog_title">Cancel this job?</string>
+    <string name="cancel_dialog_body">The worker will see it as cancelled. This can\'t be undone.</string>
+    <string name="cancel_dialog_confirm">Cancel job</string>
+    <string name="cancel_dialog_keep">Keep it</string>
+    <string name="quotes_title">Quotes</string>
+    <string name="quotes_loading">Loading quotes…</string>
+    <string name="quotes_new">New quote</string>
+    <string name="checklist_title">Checklist</string>
+    <string name="checklist_remove">Remove</string>
+    <string name="checklist_add_hint">Add a step</string>
+    <string name="checklist_add">Add</string>
+
+    <!-- Shared form buttons -->
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_save">Save</string>
+    <string name="action_save_changes">Save changes</string>
+
+    <!-- Photos and signature on the job page -->
+    <string name="photos_before">Before photos</string>
+    <string name="photos_after">After photos</string>
+    <string name="photo_take">Take photo</string>
+    <string name="photo_gallery">From gallery</string>
+    <string name="photo_waiting">Waiting</string>
+    <string name="photo_delete_title">Delete this photo?</string>
+    <string name="photo_delete_body">It\'s removed for everyone. This can\'t be undone.</string>
+    <string name="signature_signed_by">Signed by %1$s</string>
+    <string name="signature_get">Get the client\'s signature</string>
+    <string name="signature_again">Sign again</string>
+    <string name="signature_ask_name">Ask %1$s to sign in the box to confirm \"%2$s\" was done.</string>
+    <string name="signature_ask_client">Ask the client to sign in the box to confirm \"%1$s\" was done.</string>
+    <string name="signature_here">Sign here</string>
+    <string name="signature_clear">Clear</string>
+    <string name="signature_name">Name of the person signing</string>
+    <string name="signature_saving">Saving…</string>
+    <string name="signature_save">Save signature</string>
+
+    <!-- Job form -->
+    <string name="job_editor_add_client_first">Add a client first: jobs are always for a client.</string>
+    <string name="job_editor_add_client">Add a client</string>
+    <string name="job_editor_add_new_client">Add a new client</string>
+    <string name="job_editor_client">Client</string>
+    <string name="job_editor_title">What needs doing</string>
+    <string name="job_editor_title_hint">For example: Install split AC in the bedroom</string>
+    <string name="job_editor_day">Day</string>
+    <string name="job_editor_from">From</string>
+    <string name="job_editor_to">To</string>
+    <string name="job_editor_assigned_to">Assigned to</string>
+    <string name="job_editor_owner_option">%1$s (owner)</string>
+    <string name="job_editor_notes">Notes for the worker</string>
+    <string name="job_editor_create">Create job</string>
+    <string name="job_editor_checklist_hint">After creating the job you can add a checklist for the worker.</string>
+    <string name="job_editor_starts_at">Starts at</string>
+    <string name="job_editor_ends_at">Ends at</string>
+
+    <!-- Clients -->
+    <string name="clients_empty">No clients yet. Tap New client to add the first one.</string>
+    <string name="client_edit">Edit client</string>
+    <string name="client_name">Name</string>
+    <string name="client_phone">Phone</string>
+    <string name="client_address">Address</string>
+    <string name="client_on_map">Location: on the map</string>
+    <string name="client_not_on_map">Location: not on the map</string>
+    <string name="client_add">Add client</string>
+    <string name="client_pin_title">Set pin: %1$s</string>
+
+    <!-- Business details -->
+    <string name="business_intro">These go at the top of your quotes and job reports.</string>
+    <string name="business_logo">Logo</string>
+    <string name="business_logo_missing">The logo isn\'t on this phone yet.</string>
+    <string name="business_logo_choose">Choose logo</string>
+    <string name="business_logo_change">Change logo</string>
+    <string name="business_logo_remove">Remove logo</string>
+    <string name="business_tax_id">Tax ID (CUIT)</string>
+    <string name="business_currency">Currency</string>
+    <string name="business_currency_hint">New quotes use it. Saved quotes keep theirs.</string>
+
+    <!-- Jobs map -->
+    <string name="map_no_jobs">No jobs on the map today.</string>
+    <string name="map_open_job">Open job</string>
+    <string name="map_navigate">Navigate</string>
+    <string name="map_not_placed">Not on the map: %1$d</string>
+    <string name="map_needs_internet">Map needs internet</string>
+    <string name="map_use_spot">Use this spot</string>
+
+    <!-- Quote form -->
+    <string name="quote_item">Item %1$d</string>
+    <string name="quote_qty">Qty</string>
+    <string name="quote_unit_price">Unit price (%1$s)</string>
+    <string name="quote_add_item">Add item</string>
+    <string name="quote_tax">Tax</string>
+    <string name="quote_tax_none">None</string>
+    <string name="quote_tax_percent">Tax %</string>
+    <string name="quote_notes">Notes for the client</string>
+    <string name="quote_status">Status</string>
+    <string name="quote_share_pdf">Share PDF</string>
+    <string name="quote_open_pdf">Open PDF</string>
+    <string name="quote_delete">Delete quote</string>
+    <string name="quote_save">Save quote</string>
+    <string name="quote_save_hint">Save your changes to share or open the PDF.</string>
+    <string name="quote_delete_title">Delete %1$s?</string>
+    <string name="quote_delete_body">The quote is removed for good. Its number isn\'t used again.</string>
+    <string name="map_ios_later">Map comes on iPhone later</string>
+
+</resources>

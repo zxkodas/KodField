@@ -16,6 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.kod.field.data.Member
 import app.kod.field.data.Role
+import app.kod.field.get
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.stringResource
 import app.kod.field.jobs.EditorState
 import app.kod.field.jobs.Job
 import app.kod.field.jobs.JobDraft
@@ -72,64 +75,71 @@ fun JobEditor(
         )
     }
 
-    EditorPage(title = if (job == null) "New job" else "Edit job", onBack = onBack) {
+    EditorPage(title = stringResource(if (job == null) Res.string.fab_new_job else Res.string.detail_edit), onBack = onBack) {
         if (state.clients.isEmpty()) {
-            Text("Add a client first: jobs are always for a client.", style = MaterialTheme.typography.bodyLarge)
-            PrimaryButton("Add a client", busy = false, onClick = onAddClient)
+            Text(stringResource(Res.string.job_editor_add_client_first), style = MaterialTheme.typography.bodyLarge)
+            PrimaryButton(stringResource(Res.string.job_editor_add_client), busy = false, onClick = onAddClient)
             return@EditorPage
         }
 
         MenuField(
-            label = "Client",
+            label = stringResource(Res.string.job_editor_client),
             value = clientId?.let { state.client(it)?.name }.orEmpty(),
             options = state.clients,
             optionLabel = { it.name },
             onSelect = { clientId = it.id },
         )
-        TextButton(onClick = onAddClient) { Text("Add a new client") }
-        Field(title, { title = it }, "What needs doing", supportingText = "For example: Install split AC in the bedroom")
+        TextButton(onClick = onAddClient) { Text(stringResource(Res.string.job_editor_add_new_client)) }
+        Field(
+            title,
+            { title = it },
+            stringResource(Res.string.job_editor_title),
+            supportingText = stringResource(Res.string.job_editor_title_hint),
+        )
 
-        DialogField("Day", Schedule.dayLabel(date, Clock.System.todayIn(zone)) + " · " + date, Modifier.fillMaxWidth()) {
+        DialogField(stringResource(Res.string.job_editor_day), Schedule.dayLabel(date, Clock.System.todayIn(zone)).get() + " · " + date, Modifier.fillMaxWidth()) {
             picker = PickerOpen.Date
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            DialogField("From", Schedule.time(start), Modifier.weight(1f)) { picker = PickerOpen.Start }
-            DialogField("To", Schedule.time(end), Modifier.weight(1f)) { picker = PickerOpen.End }
+            DialogField(stringResource(Res.string.job_editor_from), Schedule.time(start), Modifier.weight(1f)) { picker = PickerOpen.Start }
+            DialogField(stringResource(Res.string.job_editor_to), Schedule.time(end), Modifier.weight(1f)) { picker = PickerOpen.End }
         }
 
-        val unassigned = Member(userId = "", displayName = "Unassigned", role = Role.Worker)
+        val unassigned = Member(userId = "", displayName = stringResource(Res.string.job_unassigned), role = Role.Worker)
         MenuField(
-            label = "Assigned to",
+            label = stringResource(Res.string.job_editor_assigned_to),
             value = state.member(assignedTo)?.displayName ?: unassigned.displayName,
             options = listOf(unassigned) + state.members,
-            optionLabel = { if (it.role == Role.Owner) "${it.displayName} (owner)" else it.displayName },
+            optionLabel = { if (it.role == Role.Owner) stringResource(Res.string.job_editor_owner_option, it.displayName) else it.displayName },
             onSelect = { assignedTo = it.userId.ifEmpty { null } },
         )
-        Field(notes, { notes = it }, "Notes for the worker", singleLine = false)
+        Field(notes, { notes = it }, stringResource(Res.string.job_editor_notes), singleLine = false)
 
         editor.error?.let {
-            Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            Text(it.message.get(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
-        PrimaryButton(if (job == null) "Create job" else "Save changes", editor.busy, ::submit)
+        PrimaryButton(stringResource(if (job == null) Res.string.job_editor_create else Res.string.action_save_changes), editor.busy, ::submit)
         if (job == null) {
             Text(
-                "After creating the job you can add a checklist for the worker.",
+                stringResource(Res.string.job_editor_checklist_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 
+    val startsAt = stringResource(Res.string.job_editor_starts_at)
+    val endsAt = stringResource(Res.string.job_editor_ends_at)
     when (picker) {
         PickerOpen.Date -> DatePickerSheet(date, { dateText = it.toString() }, { picker = null })
-        PickerOpen.Start -> TimePickerSheet("Starts at", start, { new ->
+        PickerOpen.Start -> TimePickerSheet(startsAt, start, { new ->
             // Keep the same length when the start moves.
             val length = end.toSecondOfDay() - start.toSecondOfDay()
             startText = new.toString()
             val newEnd = new.toSecondOfDay() + length.coerceAtLeast(30 * 60)
             if (newEnd < 24 * 3600) endText = LocalTime.fromSecondOfDay(newEnd).toString()
         }, { picker = null })
-        PickerOpen.End -> TimePickerSheet("Ends at", end, { endText = it.toString() }, { picker = null })
+        PickerOpen.End -> TimePickerSheet(endsAt, end, { endText = it.toString() }, { picker = null })
         null -> Unit
     }
 }

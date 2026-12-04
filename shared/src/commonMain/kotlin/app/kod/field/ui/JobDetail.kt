@@ -47,6 +47,10 @@ import app.kod.field.jobs.Photo
 import app.kod.field.jobs.PhotoKind
 import app.kod.field.jobs.Schedule
 import app.kod.field.data.Role
+import app.kod.field.get
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
@@ -102,7 +106,7 @@ fun JobDetail(
     EditorPage(title = job.title, onBack = onBack) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatusBadge(job.status)
-            val day = Schedule.dayLabel(job.start.toLocalDateTime(zone).date, Clock.System.todayIn(zone))
+            val day = Schedule.dayLabel(job.start.toLocalDateTime(zone).date, Clock.System.todayIn(zone)).get()
             Text(
                 "$day · ${Schedule.timeWindow(job.start, job.end, zone)}",
                 style = MaterialTheme.typography.bodyLarge,
@@ -111,7 +115,9 @@ fun JobDetail(
         }
         if (isOwner) {
             Text(
-                "Assigned to " + (state.member(job.assignedTo)?.displayName ?: "nobody yet"),
+                state.member(job.assignedTo)?.displayName.let {
+                    if (it == null) stringResource(Res.string.detail_assigned_nobody) else stringResource(Res.string.detail_assigned_to, it)
+                },
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -122,7 +128,7 @@ fun JobDetail(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(client?.name ?: "Client", style = MaterialTheme.typography.titleMedium)
+                Text(client?.name ?: stringResource(Res.string.detail_client), style = MaterialTheme.typography.titleMedium)
                 client?.address?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 client?.phone?.let {
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -132,8 +138,8 @@ fun JobDetail(
                 val map = if (position != null) ContactLinks.navigate(position.latitude, position.longitude) else ContactLinks.map(client?.address)
                 if (call != null || map != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        call?.let { OutlinedButton(onClick = { open(it) }) { Text("Call") } }
-                        map?.let { OutlinedButton(onClick = { open(it) }) { Text("Open in Maps") } }
+                        call?.let { OutlinedButton(onClick = { open(it) }) { Text(stringResource(Res.string.detail_call)) } }
+                        map?.let { OutlinedButton(onClick = { open(it) }) { Text(stringResource(Res.string.detail_open_maps)) } }
                     }
                 }
             }
@@ -142,13 +148,13 @@ fun JobDetail(
         // The client's tracking page: the owner and the assigned worker can share it.
         if (job.trackingToken != null && (isOwner || job.assignedTo == userId)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { onShareTracking(job) }) { Text("Share tracking link") }
-                if (isOwner) OutlinedButton(onClick = { confirmNewLink = true }) { Text("New tracking link") }
+                OutlinedButton(onClick = { onShareTracking(job) }) { Text(stringResource(Res.string.detail_share_tracking)) }
+                if (isOwner) OutlinedButton(onClick = { confirmNewLink = true }) { Text(stringResource(Res.string.detail_new_tracking)) }
             }
         }
 
         job.description?.let {
-            Text("Notes", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(Res.string.detail_notes), style = MaterialTheme.typography.titleSmall)
             Text(it, style = MaterialTheme.typography.bodyLarge)
         }
 
@@ -181,7 +187,7 @@ fun JobDetail(
             signature = signature,
             signedAt = signature?.let {
                 val at = it.signedAt.toLocalDateTime(zone)
-                Schedule.dayLabel(at.date, Clock.System.todayIn(zone)) + " " + Schedule.time(at.time)
+                Schedule.dayLabel(at.date, Clock.System.todayIn(zone)).get() + " " + Schedule.time(at.time)
             },
             canSign = canWork,
             onSign = onSign,
@@ -196,30 +202,30 @@ fun JobDetail(
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(if (isOwner) "Mark as ${next.label.lowercase()}" else next.actionLabel)
+                Text(stringResource(if (isOwner) next.markAsLabel else next.actionLabel))
             }
         }
         if (job.status.isFinal) {
             Text(
-                if (job.status == JobStatus.Done) "This job is finished." else "This job was cancelled.",
+                stringResource(if (job.status == JobStatus.Done) Res.string.detail_finished else Res.string.detail_cancelled),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (job.status == JobStatus.Done) {
-            PrimaryButton("Share report", documents.busy) { onShareReport(job) }
+            PrimaryButton(stringResource(Res.string.detail_share_report), documents.busy) { onShareReport(job) }
             OutlinedButton(onClick = { onOpenReport(job) }, enabled = !documents.busy, modifier = Modifier.fillMaxWidth()) {
-                Text("Open report")
+                Text(stringResource(Res.string.detail_open_report))
             }
             documents.error?.let {
-                Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                Text(it.message.get(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
         }
         if (isOwner) {
-            OutlinedButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) { Text("Edit job") }
+            OutlinedButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.detail_edit)) }
             if (JobRules.canChangeStatus(role, userId, job, JobStatus.Cancelled)) {
                 TextButton(onClick = { confirmCancel = true }) {
-                    Text("Cancel this job", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(Res.string.detail_cancel_this), color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -229,45 +235,45 @@ fun JobDetail(
         val left = items.count { !it.done }
         AlertDialog(
             onDismissRequest = { confirmFinish = false },
-            title = { Text("Finish with steps left?") },
-            text = { Text(if (left == 1) "1 checklist step isn't ticked." else "$left checklist steps aren't ticked.") },
+            title = { Text(stringResource(Res.string.finish_dialog_title)) },
+            text = { Text(pluralStringResource(Res.plurals.finish_dialog_body, left, left)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmFinish = false
                     onSetStatus(job, JobStatus.Done)
-                }) { Text("Finish anyway") }
+                }) { Text(stringResource(Res.string.finish_anyway)) }
             },
-            dismissButton = { TextButton(onClick = { confirmFinish = false }) { Text("Go back") } },
+            dismissButton = { TextButton(onClick = { confirmFinish = false }) { Text(stringResource(Res.string.action_go_back)) } },
         )
     }
 
     if (confirmNewLink) {
         AlertDialog(
             onDismissRequest = { confirmNewLink = false },
-            title = { Text("Make a new tracking link?") },
-            text = { Text("The old link will stop working.") },
+            title = { Text(stringResource(Res.string.new_link_title)) },
+            text = { Text(stringResource(Res.string.new_link_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmNewLink = false
                     onNewTrackingLink(job)
-                }) { Text("New link") }
+                }) { Text(stringResource(Res.string.new_link_confirm)) }
             },
-            dismissButton = { TextButton(onClick = { confirmNewLink = false }) { Text("Go back") } },
+            dismissButton = { TextButton(onClick = { confirmNewLink = false }) { Text(stringResource(Res.string.action_go_back)) } },
         )
     }
 
     if (confirmCancel) {
         AlertDialog(
             onDismissRequest = { confirmCancel = false },
-            title = { Text("Cancel this job?") },
-            text = { Text("The worker will see it as cancelled. This can't be undone.") },
+            title = { Text(stringResource(Res.string.cancel_dialog_title)) },
+            text = { Text(stringResource(Res.string.cancel_dialog_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmCancel = false
                     onSetStatus(job, JobStatus.Cancelled)
-                }) { Text("Cancel job", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(Res.string.cancel_dialog_confirm), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text("Keep it") } },
+            dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text(stringResource(Res.string.cancel_dialog_keep)) } },
         )
     }
 }
@@ -275,14 +281,14 @@ fun JobDetail(
 /** Owner only: the job's quotes ("Q-0007 · $ 12.345,67 · Draft") and a button for a new one. Needs a connection. */
 @Composable
 private fun QuotesSection(quotes: QuotesState, onOpen: (String?) -> Unit, onRetryQuotes: () -> Unit) {
-    Text("Quotes", style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(Res.string.quotes_title), style = MaterialTheme.typography.titleSmall)
     when {
         quotes.error != null && quotes.quotes.isEmpty() -> {
-            Text(quotes.error.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = onRetryQuotes) { Text("Try again") }
+            Text(quotes.error.message.get(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = onRetryQuotes) { Text(stringResource(Res.string.action_try_again)) }
         }
         quotes.loading && quotes.quotes.isEmpty() ->
-            Text("Loading quotes…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(Res.string.quotes_loading), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else -> Column {
             quotes.quotes.forEach { quote ->
                 Row(
@@ -294,13 +300,13 @@ private fun QuotesSection(quotes: QuotesState, onOpen: (String?) -> Unit, onRetr
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(quote.status.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(quote.status.label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
     }
     if (quotes.error == null || quotes.quotes.isNotEmpty()) {
-        OutlinedButton(onClick = { onOpen(null) }, modifier = Modifier.fillMaxWidth()) { Text("New quote") }
+        OutlinedButton(onClick = { onOpen(null) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.quotes_new)) }
     }
 }
 
@@ -321,7 +327,7 @@ private fun ChecklistSection(
     }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Checklist", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        Text(stringResource(Res.string.checklist_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
         Checklist.progress(items)?.let {
             Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -347,7 +353,7 @@ private fun ChecklistSection(
                     modifier = Modifier.weight(1f),
                 )
                 if (canEdit) {
-                    TextButton(onClick = { onDelete(item) }) { Text("Remove") }
+                    TextButton(onClick = { onDelete(item) }) { Text(stringResource(Res.string.checklist_remove)) }
                 }
             }
         }
@@ -356,11 +362,11 @@ private fun ChecklistSection(
         OutlinedTextField(
             value = newItem,
             onValueChange = { newItem = it },
-            label = { Text("Add a step") },
+            label = { Text(stringResource(Res.string.checklist_add_hint)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { add() }),
-            trailingIcon = { TextButton(onClick = ::add, enabled = newItem.isNotBlank()) { Text("Add") } },
+            trailingIcon = { TextButton(onClick = ::add, enabled = newItem.isNotBlank()) { Text(stringResource(Res.string.checklist_add)) } },
             modifier = Modifier.fillMaxWidth(),
         )
     }

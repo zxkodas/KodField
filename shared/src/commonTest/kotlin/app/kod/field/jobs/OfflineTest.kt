@@ -1,6 +1,8 @@
 package app.kod.field.jobs
 
+import app.kod.field.UiText
 import app.kod.field.jobs.OfflineRules.Outcome
+import app.kod.field.resources.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -133,10 +135,10 @@ class OfflineTest {
         )
         val groups = OfflineRules.refusedGroups(queue, listOf(job.copy(status = JobStatus.Cancelled)))
         assertEquals(2, groups.size)
-        assertEquals("The owner cancelled this job.", groups[0].reason)
-        assertEquals(listOf("Finish the job", "After photo"), groups[0].items)
+        assertEquals(UiText(Res.string.refused_cancelled), groups[0].reason)
+        assertEquals(listOf(UiText(Res.string.action_finish_job), UiText(Res.string.change_photo_after)), groups[0].items)
         assertEquals("Fix AC", groups[1].jobTitle)
-        assertEquals("This job was removed or given to someone else.", groups[1].reason)
+        assertEquals(UiText(Res.string.refused_job_removed), groups[1].reason)
     }
 
     // Clock ----------------------------------------------------------------------------------

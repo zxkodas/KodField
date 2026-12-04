@@ -1,43 +1,7 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm";
 
-const T = {
-  en: {
-    invalid: "This link isn't valid anymore. Ask the business for a new one.",
-    error: "Couldn't load the visit. Check your connection; we'll retry.",
-    scheduled: "Scheduled",
-    on_the_way: "On the way",
-    in_progress: "In progress",
-    done: "Done",
-    cancelled: "This visit was cancelled.",
-    technician: "Technician: {name}",
-    finished: "Finished {when}",
-    checklist: "Checklist: {done} of {total} done",
-    signed: "Signed by {name} on {when}",
-    updated: "Updated {time}",
-    call: "Call {phone}",
-    to: "to",
-  },
-  es: {
-    invalid: "Este enlace ya no es válido. Pide uno nuevo a la empresa.",
-    error: "No se pudo cargar la visita. Revisa tu conexión; reintentaremos.",
-    scheduled: "Programado",
-    on_the_way: "En camino",
-    in_progress: "En curso",
-    done: "Terminado",
-    cancelled: "Esta visita fue cancelada.",
-    technician: "Técnico: {name}",
-    finished: "Terminado {when}",
-    checklist: "Lista de control: {done} de {total} completadas",
-    signed: "Firmado por {name} el {when}",
-    updated: "Actualizado {time}",
-    call: "Llamar al {phone}",
-    to: "a",
-  },
-};
-const lang = (navigator.language || "en").toLowerCase().startsWith("es") ? "es" : "en";
-document.documentElement.lang = lang;
-const t = (key, vars = {}) =>
-  T[lang][key].replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
+// Text and the language come from ../i18n.js (t and KOD_LANG).
+const lang = window.KOD_LANG;
 
 const STEPS = ["scheduled", "on_the_way", "in_progress", "done"];
 const $ = (id) => document.getElementById(id);

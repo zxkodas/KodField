@@ -2,10 +2,13 @@ package app.kod.field.jobs
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.kod.field.UiText
 import app.kod.field.data.DocumentException
 import app.kod.field.data.LiveEvent
 import app.kod.field.pdf.openPdf
 import app.kod.field.pdf.sharePdf
+import app.kod.field.resolve
+import app.kod.field.resources.*
 import app.kod.field.data.Member
 import app.kod.field.data.Membership
 import app.kod.field.data.Offline
@@ -228,7 +231,8 @@ class JobsViewModel(
     fun shareTrackingLink(job: Job) {
         val token = job.trackingToken ?: return showMessage(JobError.Unknown)
         val company = state.value.company?.name ?: membership.companyName
-        shareText(ContactLinks.trackingMessage(state.value.client(job.clientId)?.name, company, ContactLinks.tracking(token)))
+        val message = ContactLinks.trackingMessage(state.value.client(job.clientId)?.name, company, ContactLinks.tracking(token))
+        viewModelScope.launch { shareText(message.resolve()) }
     }
 
     /** [onSaved] gets the job's id (the new one when creating). */
@@ -410,7 +414,7 @@ class JobsViewModel(
 
     private fun makeQuote(quote: Quote, share: Boolean) {
         val job = state.value.job(quote.jobId) ?: return
-        makeDocument(share, subject = "Quote ${quote.label}") {
+        makeDocument(share, subject = UiText(Res.string.share_subject_quote, quote.label)) {
             engine.documents.quotePdf(companyProfile, quote, job, state.value.client(job.clientId))
         }?.let { sharing ->
             if (share && quote.status == QuoteStatus.Draft) {
@@ -432,23 +436,23 @@ class JobsViewModel(
     }
 
     fun shareReport(job: Job) {
-        makeDocument(share = true, subject = "Job report: ${job.title}") {
+        makeDocument(share = true, subject = UiText(Res.string.share_subject_report, job.title)) {
             engine.documents.reportPdf(companyProfile, state.value, job)
         }
     }
 
     fun openReport(job: Job) {
-        makeDocument(share = false, subject = job.title) { engine.documents.reportPdf(companyProfile, state.value, job) }
+        makeDocument(share = false, subject = null) { engine.documents.reportPdf(companyProfile, state.value, job) }
     }
 
-    private fun makeDocument(share: Boolean, subject: String, make: suspend () -> String): kotlinx.coroutines.Job? {
+    private fun makeDocument(share: Boolean, subject: UiText?, make: suspend () -> String): kotlinx.coroutines.Job? {
         if (_documents.value.busy) return null
         _documents.value = DocumentState(busy = true)
         return viewModelScope.launch {
             val error = try {
                 val path = make()
                 if (share) {
-                    sharePdf(path, subject)
+                    sharePdf(path, subject?.resolve().orEmpty())
                     null
                 } else if (openPdf(path)) {
                     null

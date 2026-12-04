@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import app.kod.field.account.FormState
 import app.kod.field.account.Validation
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * After signing up: start a company as its owner, or join one with a code from the owner.
@@ -46,16 +48,16 @@ fun SetupScreen(
     }
 
     FormPage {
-        Text("Set up your team", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(Res.string.setup_title), style = MaterialTheme.typography.headlineSmall)
         Text(
-            "Signed in as $email",
+            stringResource(Res.string.setup_signed_in_as, email),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text("Are you starting a business account, or joining a team?", style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(Res.string.setup_question), style = MaterialTheme.typography.bodyLarge)
 
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            listOf("I own the business", "I have a code").forEachIndexed { index, label ->
+            listOf(Res.string.setup_own, Res.string.setup_have_code).forEachIndexed { index, label ->
                 SegmentedButton(
                     selected = joining == (index == 1),
                     onClick = {
@@ -63,24 +65,24 @@ fun SetupScreen(
                         onModeChange()
                     },
                     shape = SegmentedButtonDefaults.itemShape(index, 2),
-                ) { Text(label) }
+                ) { Text(stringResource(label)) }
             }
         }
 
         val mode = joining
         if (mode == null) {
-            TextButton(onClick = onSignOut) { Text("Sign out") }
+            TextButton(onClick = onSignOut) { Text(stringResource(Res.string.action_sign_out)) }
             return@FormPage
         }
 
-        Field(yourName, { yourName = it }, "Your name", capitalization = KeyboardCapitalization.Words)
+        Field(yourName, { yourName = it }, stringResource(Res.string.setup_your_name), capitalization = KeyboardCapitalization.Words)
         if (mode) {
             Field(
                 code,
                 { code = it },
-                "Invite code",
+                stringResource(Res.string.setup_invite_code),
                 capitalization = KeyboardCapitalization.Characters,
-                supportingText = "8 characters, from the business owner",
+                supportingText = stringResource(Res.string.setup_invite_hint),
                 onDone = ::submit,
             )
         } else {
@@ -88,15 +90,15 @@ fun SetupScreen(
             Field(
                 companyName,
                 { companyName = it },
-                "Business name",
+                stringResource(Res.string.setup_business_name),
                 capitalization = KeyboardCapitalization.Words,
                 isError = looksLikeCode,
-                supportingText = if (looksLikeCode) "This looks like an invite code. If the owner sent it to you, pick \"I have a code\"." else null,
+                supportingText = if (looksLikeCode) stringResource(Res.string.setup_looks_like_code) else null,
                 onDone = ::submit,
             )
         }
         FormMessage(form)
-        PrimaryButton(if (mode) "Join the team" else "Create the business", form.busy, ::submit)
-        TextButton(onClick = onSignOut) { Text("Sign out") }
+        PrimaryButton(stringResource(if (mode) Res.string.setup_join else Res.string.setup_create), form.busy, ::submit)
+        TextButton(onClick = onSignOut) { Text(stringResource(Res.string.action_sign_out)) }
     }
 }

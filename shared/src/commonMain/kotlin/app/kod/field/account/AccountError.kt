@@ -1,22 +1,25 @@
 package app.kod.field.account
 
+import app.kod.field.UiText
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.StringResource
+
 /** Errors the account screens show. Server errors are mapped by the stable keys the database and auth return. */
-enum class AccountError(val message: String) {
-    InvalidCredentials("Wrong email or password."),
-    EmailTaken("There's already an account with this email. Sign in instead."),
-    EmailNotConfirmed("Confirm your email first: open the link we sent you, then sign in."),
-    WeakPassword("Pick a stronger password: at least ${Validation.MIN_PASSWORD_LENGTH} characters."),
-    AlreadyMember("You're already part of a company."),
-    NotOwner("Only the company owner can do that."),
-    InviteInvalid("That code doesn't work. It may be wrong, already used, or expired. Ask for a new one."),
-    InvalidName("Names can't be empty."),
-    NameLooksLikeCode(
-        "That business name looks like an invite code. To join a team, pick \"I have a code\". " +
-            "To keep this name, tap Create again.",
-    ),
-    Network("Can't reach the server. Check your connection and try again."),
-    Unknown("Something went wrong. Try again."),
+enum class AccountError(val text: StringResource, val args: List<Any> = emptyList()) {
+    InvalidCredentials(Res.string.account_error_invalid_credentials),
+    EmailTaken(Res.string.account_error_email_taken),
+    EmailNotConfirmed(Res.string.account_error_email_not_confirmed),
+    WeakPassword(Res.string.account_error_weak_password, listOf(Validation.MIN_PASSWORD_LENGTH)),
+    AlreadyMember(Res.string.account_error_already_member),
+    NotOwner(Res.string.error_not_owner),
+    InviteInvalid(Res.string.account_error_invite_invalid),
+    InvalidName(Res.string.account_error_invalid_name),
+    NameLooksLikeCode(Res.string.account_error_name_looks_like_code),
+    Network(Res.string.error_network),
+    Unknown(Res.string.error_unknown),
     ;
+
+    val message: UiText get() = UiText(text, args)
 
     companion object {
         private val byKey = listOf(

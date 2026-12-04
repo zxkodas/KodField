@@ -1,5 +1,7 @@
 package app.kod.field.jobs
 
+import app.kod.field.UiText
+import app.kod.field.resources.*
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -58,11 +60,25 @@ class ScheduleTest {
 
     @Test
     fun dayLabels() {
-        assertEquals("Today", Schedule.dayLabel(today, today))
-        assertEquals("Tomorrow", Schedule.dayLabel(LocalDate(2026, 12, 4), today))
-        assertEquals("Yesterday", Schedule.dayLabel(LocalDate(2026, 12, 2), today))
-        assertEquals("Wed 9 Dec", Schedule.dayLabel(LocalDate(2026, 12, 9), today))
-        assertEquals("Fri 1 Jan 2027", Schedule.dayLabel(LocalDate(2027, 1, 1), today))
+        assertEquals(UiText(Res.string.day_today), Schedule.dayLabel(today, today))
+        assertEquals(UiText(Res.string.day_tomorrow), Schedule.dayLabel(LocalDate(2026, 12, 4), today))
+        assertEquals(UiText(Res.string.day_yesterday), Schedule.dayLabel(LocalDate(2026, 12, 2), today))
+        assertEquals(
+            UiText(Res.string.date_short, UiText(Res.string.weekday_wed), 9, UiText(Res.string.month_dec)),
+            Schedule.dayLabel(LocalDate(2026, 12, 9), today),
+        )
+        assertEquals(
+            UiText(Res.string.date_short_year, UiText(Res.string.weekday_fri), 1, UiText(Res.string.month_jan), 2027),
+            Schedule.dayLabel(LocalDate(2027, 1, 1), today),
+        )
+    }
+
+    @Test
+    fun longDates() {
+        assertEquals(
+            UiText(Res.string.date_long, 3, UiText(Res.string.month_dec), 2026),
+            Schedule.longDate(LocalDate(2026, 12, 3)),
+        )
     }
 
     @Test

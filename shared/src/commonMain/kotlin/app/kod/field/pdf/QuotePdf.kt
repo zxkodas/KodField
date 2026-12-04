@@ -6,13 +6,14 @@ import app.kod.field.jobs.Job
 import app.kod.field.jobs.Money
 import app.kod.field.jobs.Quantity
 import app.kod.field.jobs.Quote
-import app.kod.field.jobs.Schedule
 import app.kod.field.jobs.TaxRate
+import app.kod.field.resources.*
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 /** Everything a quote's PDF shows. */
 class QuotePdfData(
+    val labels: PdfLabels,
     val company: CompanyProfile,
     val logo: PdfImage?,
     val quote: Quote,
@@ -28,27 +29,28 @@ object QuotePdf {
     /** Draws the quote and returns its number of pages. */
     fun draw(canvas: PdfCanvas, data: QuotePdfData): Int = PdfLayout.render(
         canvas,
-        footer = { standardFooter("${data.company.name} · ${PdfText.QUOTE_WORD} ${data.quote.label}") },
+        footer = { standardFooter("${data.company.name} · ${data.labels[Res.string.pdf_quote_word]} ${data.quote.label}", data.labels) },
     ) { content(data) }
 
     private fun PdfLayout.content(data: QuotePdfData) {
         val quote = data.quote
         val currency = quote.currency
-        letterhead(data.company, data.logo)
+        val labels = data.labels
+        letterhead(data.company, data.logo, data.labels)
 
         titleRow(
-            PdfText.QUOTE,
+            labels[Res.string.pdf_quote_title],
             listOf(
                 StyledText(quote.label, PdfStyles.heading),
-                StyledText("${PdfText.DATE}: ${Schedule.longDate(quote.createdAt.toLocalDateTime(data.zone).date)}", PdfStyles.small),
-                StyledText("${PdfText.VALID_UNTIL}: ${Schedule.longDate(quote.validUntil)}", PdfStyles.small),
+                StyledText("${labels[Res.string.pdf_date]}: ${labels.longDate(quote.createdAt.toLocalDateTime(data.zone).date)}", PdfStyles.small),
+                StyledText("${labels[Res.string.pdf_valid_until]}: ${labels.longDate(quote.validUntil)}", PdfStyles.small),
             ),
         )
 
         columns(
             listOf(
                 buildList {
-                    add(StyledText(PdfText.FOR, PdfStyles.label))
+                    add(StyledText(labels[Res.string.pdf_for], PdfStyles.label))
                     data.client?.let { client ->
                         add(StyledText(client.name, PdfStyles.body.copy(bold = true)))
                         client.address?.takeIf { it.isNotBlank() }?.let { add(StyledText(it, PdfStyles.body)) }
@@ -56,7 +58,7 @@ object QuotePdf {
                     }
                 },
                 listOf(
-                    StyledText(PdfText.JOB, PdfStyles.label),
+                    StyledText(labels[Res.string.pdf_job], PdfStyles.label),
                     StyledText(data.job.title, PdfStyles.body.copy(bold = true)),
                 ),
             ),
@@ -65,10 +67,10 @@ object QuotePdf {
 
         table(
             columns = listOf(
-                PdfColumn(PdfText.DESCRIPTION),
-                PdfColumn(PdfText.QTY, 50f, Align.Right),
-                PdfColumn(PdfText.UNIT_PRICE, 105f, Align.Right),
-                PdfColumn(PdfText.AMOUNT, 105f, Align.Right),
+                PdfColumn(labels[Res.string.pdf_description]),
+                PdfColumn(labels[Res.string.pdf_qty], 50f, Align.Right),
+                PdfColumn(labels[Res.string.pdf_unit_price], 105f, Align.Right),
+                PdfColumn(labels[Res.string.pdf_amount], 105f, Align.Right),
             ),
             rows = quote.items.map {
                 listOf(
@@ -86,7 +88,7 @@ object QuotePdf {
 
         quote.notes?.takeIf { it.isNotBlank() }?.let { notes ->
             space(18f)
-            section(PdfText.NOTES, canvas.lineHeight(PdfStyles.body))
+            section(labels[Res.string.pdf_notes], canvas.lineHeight(PdfStyles.body))
             paragraph(notes, PdfStyles.body)
         }
     }
@@ -96,13 +98,13 @@ object QuotePdf {
         val totals = quote.totals
         return buildList {
             if (totals.taxCents > 0) {
-                add(StyledText(PdfText.SUBTOTAL, PdfStyles.body) to Money.format(totals.subtotalCents, quote.currency))
+                add(StyledText(data.labels[Res.string.pdf_subtotal], PdfStyles.body) to Money.format(totals.subtotalCents, quote.currency))
                 add(
-                    StyledText(PdfText.taxLine(TaxRate.format(quote.taxRateBp, quote.currency)), PdfStyles.body) to
+                    StyledText(data.labels.taxLine(TaxRate.format(quote.taxRateBp, quote.currency)), PdfStyles.body) to
                         Money.format(totals.taxCents, quote.currency),
                 )
             }
-            add(StyledText(PdfText.TOTAL, totalStyle) to Money.format(totals.totalCents, quote.currency))
+            add(StyledText(data.labels[Res.string.pdf_total], totalStyle) to Money.format(totals.totalCents, quote.currency))
         }
     }
 

@@ -1,5 +1,7 @@
 package app.kod.field.jobs
 
+import app.kod.field.UiText
+import app.kod.field.resources.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -21,10 +23,13 @@ class ContactLinksTest {
     @Test
     fun trackingMessageGreetsTheClientByFirstName() {
         assertEquals(
-            "Hi Laura, you can follow your visit from Clima Sur here: https://x/#t",
+            UiText(Res.string.tracking_message, UiText(Res.string.tracking_greeting_name, "Laura"), "Clima Sur", "https://x/#t"),
             ContactLinks.trackingMessage("Laura Gomez", "Clima Sur", "https://x/#t"),
         )
-        assertEquals("Hi, you can follow your visit from Clima Sur here: L", ContactLinks.trackingMessage(null, "Clima Sur", "L"))
+        assertEquals(
+            UiText(Res.string.tracking_message, UiText(Res.string.tracking_greeting), "Clima Sur", "L"),
+            ContactLinks.trackingMessage(null, "Clima Sur", "L"),
+        )
     }
 
     @Test

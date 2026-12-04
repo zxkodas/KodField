@@ -6,12 +6,12 @@ import kotlinx.datetime.LocalDate
 object FileNames {
     private const val MAX_LENGTH = 80
 
-    /** "Quote Q-0007 - Laura Gomez.pdf". */
-    fun quote(label: String, client: String?): String =
-        pdf(listOfNotNull("Quote $label", client?.takeIf { it.isNotBlank() }).joinToString(" - "))
+    /** "Quote Q-0007 - Laura Gomez.pdf"; [word] is "Quote" in the phone's language. */
+    fun quote(word: String, label: String, client: String?): String =
+        pdf(listOfNotNull("$word $label", client?.takeIf { it.isNotBlank() }).joinToString(" - "))
 
-    /** "Job report - Fix AC - 2026-12-03.pdf". */
-    fun report(title: String, date: LocalDate): String = pdf("Job report - $title - $date")
+    /** "Report - Fix AC - 2026-12-03.pdf"; [word] is "Report" in the phone's language. */
+    fun report(word: String, title: String, date: LocalDate): String = pdf("$word - $title - $date")
 
     private fun pdf(name: String): String {
         val safe = name

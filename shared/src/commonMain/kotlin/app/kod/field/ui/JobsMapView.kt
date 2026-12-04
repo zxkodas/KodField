@@ -26,6 +26,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import app.kod.field.get
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.stringResource
 import app.kod.field.jobs.ContactLinks
 import app.kod.field.jobs.Job
 import app.kod.field.jobs.JobsState
@@ -55,7 +58,7 @@ fun JobsMapView(state: JobsState, isOwner: Boolean, contentPadding: PaddingValue
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     modifier = Modifier.align(Alignment.TopCenter).padding(16.dp),
                 ) {
-                    Text("No jobs on the map today.", modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(Res.string.map_no_jobs), modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
                 }
             }
             if (selected != null) {
@@ -69,19 +72,19 @@ fun JobsMapView(state: JobsState, isOwner: Boolean, contentPadding: PaddingValue
                         Text(selected.clientName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (isOwner) {
                             Text(
-                                selected.workerName ?: "Unassigned",
+                                selected.workerName ?: stringResource(Res.string.job_unassigned),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                            OutlinedButton(onClick = { state.job(selected.jobId)?.let(onOpenJob) }) { Text("Open job") }
+                            OutlinedButton(onClick = { state.job(selected.jobId)?.let(onOpenJob) }) { Text(stringResource(Res.string.map_open_job)) }
                             OutlinedButton(onClick = {
                                 try {
                                     uriHandler.openUri(ContactLinks.navigate(selected.position.latitude, selected.position.longitude))
                                 } catch (_: Exception) {
                                 }
-                            }) { Text("Navigate") }
+                            }) { Text(stringResource(Res.string.map_navigate)) }
                         }
                     }
                 }
@@ -89,7 +92,7 @@ fun JobsMapView(state: JobsState, isOwner: Boolean, contentPadding: PaddingValue
         }
         if (unplaced.isNotEmpty()) {
             TextButton(onClick = { showUnplaced = !showUnplaced }, modifier = Modifier.padding(horizontal = 8.dp)) {
-                Text("Not on the map: ${unplaced.size}")
+                Text(stringResource(Res.string.map_not_placed, unplaced.size))
             }
             if (showUnplaced) {
                 Column(Modifier.fillMaxWidth()) {

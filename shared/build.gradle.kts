@@ -79,6 +79,7 @@ kotlin {
         }
         minSdk = 26
         withHostTest {}
+        androidResources { enable = true }
     }
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
@@ -97,6 +98,7 @@ kotlin {
                 implementation(libs.compose.foundation)
                 implementation(libs.compose.ui)
                 implementation(libs.compose.material3)
+                implementation(libs.compose.resources)
                 implementation(libs.lifecycle.runtime.compose)
                 implementation(libs.lifecycle.viewmodel.compose)
                 implementation(project.dependencies.platform(libs.supabase.bom))
@@ -139,4 +141,9 @@ dependencies {
     add("kspAndroid", libs.room.compiler)
     add("kspIosArm64", libs.room.compiler)
     add("kspIosSimulatorArm64", libs.room.compiler)
+}
+
+compose.resources {
+    packageOfResClass = "app.kod.field.resources"
+    generateResClass = always
 }

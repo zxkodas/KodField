@@ -25,6 +25,8 @@ import app.kod.field.account.Validation
 import app.kod.field.data.Member
 import app.kod.field.data.Membership
 import app.kod.field.data.Role
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** The team, inviting workers (owners), and signing out. */
 @Composable
@@ -48,7 +50,7 @@ fun TeamScreen(
         ) {
             Column(Modifier.padding(vertical = 8.dp)) {
                 Text(
-                    "Team (${members.size})",
+                    stringResource(Res.string.team_title, members.size),
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
@@ -59,8 +61,8 @@ fun TeamScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val you = if (member.userId == membership.userId) " (you)" else ""
-                        Text(member.displayName + you, style = MaterialTheme.typography.bodyLarge)
+                        val name = if (member.userId == membership.userId) stringResource(Res.string.team_member_you, member.displayName) else member.displayName
+                        Text(name, style = MaterialTheme.typography.bodyLarge)
                         Text(
                             member.role.label(),
                             style = MaterialTheme.typography.bodyMedium,
@@ -73,21 +75,21 @@ fun TeamScreen(
 
         if (isOwner) {
             Text(
-                "Add a worker by sending them a code. They enter it after creating their account.",
+                stringResource(Res.string.team_invite_help),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            PrimaryButton("Invite a worker", form.busy, onCreateInvite)
-            OutlinedButton(onClick = onOpenBusiness, modifier = Modifier.fillMaxWidth()) { Text("Business details") }
+            PrimaryButton(stringResource(Res.string.team_invite_button), form.busy, onCreateInvite)
+            OutlinedButton(onClick = onOpenBusiness, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.team_business_details)) }
         }
         FormMessage(form)
-        OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
+        OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.action_sign_out)) }
     }
 
     if (newInviteCode != null) {
         AlertDialog(
             onDismissRequest = onDismissInvite,
-            title = { Text("Invite code") },
+            title = { Text(stringResource(Res.string.invite_dialog_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SelectionContainer {
@@ -98,15 +100,18 @@ fun TeamScreen(
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    Text("Send it to your worker. It works once and expires in 7 days.")
+                    Text(stringResource(Res.string.invite_dialog_body))
                 }
             },
-            confirmButton = { TextButton(onClick = onDismissInvite) { Text("Done") } },
+            confirmButton = { TextButton(onClick = onDismissInvite) { Text(stringResource(Res.string.action_done)) } },
         )
     }
 }
 
-fun Role.label() = when (this) {
-    Role.Owner -> "Owner"
-    Role.Worker -> "Worker"
-}
+@Composable
+fun Role.label(): String = stringResource(
+    when (this) {
+        Role.Owner -> Res.string.role_owner
+        Role.Worker -> Res.string.role_worker
+    },
+)

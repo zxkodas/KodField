@@ -34,6 +34,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import app.kod.field.get
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.stringResource
 import app.kod.field.jobs.EditorState
 import app.kod.field.jobs.Job
 import app.kod.field.jobs.Point
@@ -62,9 +65,13 @@ fun SignaturePad(
         onSave(signerName, strokes.map { it.toList() }, aspect)
     }
 
-    EditorPage(title = "Client signature", onBack = onBack) {
+    EditorPage(title = stringResource(Res.string.title_signature), onBack = onBack) {
         Text(
-            "Ask ${clientName ?: "the client"} to sign in the box to confirm \"${job.title}\" was done.",
+            if (clientName != null) {
+                stringResource(Res.string.signature_ask_name, clientName, job.title)
+            } else {
+                stringResource(Res.string.signature_ask_client, job.title)
+            },
             style = MaterialTheme.typography.bodyLarge,
         )
         Box(
@@ -103,7 +110,7 @@ fun SignaturePad(
             ) { drawStrokes(strokes, ink) }
             if (strokes.isEmpty()) {
                 Text(
-                    "Sign here",
+                    stringResource(Res.string.signature_here),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.Center),
@@ -111,20 +118,20 @@ fun SignaturePad(
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = { strokes.clear() }, enabled = strokes.isNotEmpty()) { Text("Clear") }
+            TextButton(onClick = { strokes.clear() }, enabled = strokes.isNotEmpty()) { Text(stringResource(Res.string.signature_clear)) }
         }
         Field(
             value = signerName,
             onValueChange = { signerName = it },
-            label = "Name of the person signing",
+            label = stringResource(Res.string.signature_name),
             capitalization = KeyboardCapitalization.Words,
             onDone = ::save,
         )
         editor.error?.let {
-            Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            Text(it.message.get(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
         Button(onClick = ::save, enabled = !editor.busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            Text(if (editor.busy) "Saving…" else "Save signature")
+            Text(stringResource(if (editor.busy) Res.string.signature_saving else Res.string.signature_save))
         }
     }
 }

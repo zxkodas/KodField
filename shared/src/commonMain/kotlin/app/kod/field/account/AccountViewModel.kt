@@ -1,5 +1,6 @@
 package app.kod.field.account
 
+import app.kod.field.resources.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kod.field.data.AccountRepository
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import org.jetbrains.compose.resources.StringResource
 
 sealed interface AccountScreen {
     data object Loading : AccountScreen
@@ -31,7 +33,7 @@ sealed interface AccountScreen {
 data class FormState(
     val busy: Boolean = false,
     val error: AccountError? = null,
-    val notice: String? = null,
+    val notice: StringResource? = null,
 )
 
 class AccountViewModel(private val repository: AccountRepository) : ViewModel() {
@@ -92,7 +94,7 @@ class AccountViewModel(private val repository: AccountRepository) : ViewModel() 
         submit {
             val ready = repository.signUp(email, password)
             if (!ready) {
-                _form.update { it.copy(notice = "Check your inbox: open the confirmation link, then sign in.") }
+                _form.update { it.copy(notice = Res.string.account_notice_check_inbox) }
             }
         }
     }

@@ -24,6 +24,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.kod.field.get
+import app.kod.field.resources.*
+import org.jetbrains.compose.resources.stringResource
 import app.kod.field.jobs.CompanyDraft
 import app.kod.field.jobs.CompanyProfile
 import app.kod.field.jobs.Currency
@@ -89,14 +92,14 @@ fun BusinessEditor(
         onSave(CompanyDraft(name, phone, email, address, taxId, Currency.fromCode(currencyCode)), logoChange)
     }
 
-    EditorPage(title = "Business details", onBack = onBack) {
+    EditorPage(title = stringResource(Res.string.team_business_details), onBack = onBack) {
         Text(
-            "These go at the top of your quotes and job reports.",
+            stringResource(Res.string.business_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Text("Logo", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(Res.string.business_logo), style = MaterialTheme.typography.titleSmall)
         val preview = when (val change = logoChange) {
             is LogoChange.Replace -> change.png
             LogoChange.Remove -> null
@@ -107,34 +110,34 @@ fun BusinessEditor(
                 Modifier.width(200.dp).height(80.dp).background(MaterialTheme.colorScheme.surfaceContainer),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                AsyncImage(model = preview, contentDescription = "Logo", contentScale = ContentScale.Fit, modifier = Modifier.width(200.dp).height(80.dp))
+                AsyncImage(model = preview, contentDescription = stringResource(Res.string.business_logo), contentScale = ContentScale.Fit, modifier = Modifier.width(200.dp).height(80.dp))
             }
         } else if (logoChange == LogoChange.Keep && company.logoPath != null) {
-            Text("The logo isn't on this phone yet.", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(Res.string.business_logo_missing), style = MaterialTheme.typography.bodyMedium)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { picker.launch() }) { Text(if (preview == null) "Choose logo" else "Change logo") }
+            OutlinedButton(onClick = { picker.launch() }) { Text(stringResource(if (preview == null) Res.string.business_logo_choose else Res.string.business_logo_change)) }
             val hasLogo = logoChange is LogoChange.Replace || (logoChange == LogoChange.Keep && company.logoPath != null)
-            if (hasLogo) TextButton(onClick = { logoChange = LogoChange.Remove }) { Text("Remove logo") }
+            if (hasLogo) TextButton(onClick = { logoChange = LogoChange.Remove }) { Text(stringResource(Res.string.business_logo_remove)) }
         }
 
-        Field(name, { name = it }, "Business name", capitalization = KeyboardCapitalization.Words)
-        Field(phone, { phone = it }, "Phone", keyboardType = KeyboardType.Phone)
-        Field(email, { email = it }, "Email", keyboardType = KeyboardType.Email)
-        Field(address, { address = it }, "Address", capitalization = KeyboardCapitalization.Words)
-        Field(taxId, { taxId = it }, "Tax ID (CUIT)", keyboardType = KeyboardType.Text, capitalization = KeyboardCapitalization.Characters)
+        Field(name, { name = it }, stringResource(Res.string.setup_business_name), capitalization = KeyboardCapitalization.Words)
+        Field(phone, { phone = it }, stringResource(Res.string.client_phone), keyboardType = KeyboardType.Phone)
+        Field(email, { email = it }, stringResource(Res.string.auth_email), keyboardType = KeyboardType.Email)
+        Field(address, { address = it }, stringResource(Res.string.client_address), capitalization = KeyboardCapitalization.Words)
+        Field(taxId, { taxId = it }, stringResource(Res.string.business_tax_id), keyboardType = KeyboardType.Text, capitalization = KeyboardCapitalization.Characters)
         MenuField(
-            label = "Currency",
+            label = stringResource(Res.string.business_currency),
             value = currencyCode,
             options = Currency.entries,
             optionLabel = { "${it.code} (${it.symbol})" },
             onSelect = { currencyCode = it.code },
-            supportingText = "New quotes use it. Saved quotes keep theirs.",
+            supportingText = stringResource(Res.string.business_currency_hint),
         )
 
         (pickError ?: editor.error)?.let {
-            Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            Text(it.message.get(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
-        PrimaryButton("Save", editor.busy, ::submit)
+        PrimaryButton(stringResource(Res.string.action_save), editor.busy, ::submit)
     }
 }
