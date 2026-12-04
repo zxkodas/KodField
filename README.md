@@ -1,20 +1,73 @@
 # Kod Field
 
-A jobs app for small trade businesses: the owner plans and assigns jobs, workers do them on site from their phone (even offline), and the end client gets a tracking link and a report. Android and iOS from one Kotlin codebase.
+**A jobs app for small trade businesses.** The owner plans and assigns jobs; workers do them on site from their phone, even with no signal; the end client gets a live tracking link and a PDF report. Android and iOS from one Kotlin codebase.
 
-Status: **M2, jobs.** Owners add clients, schedule jobs and assign them; workers see their own jobs and move them along (on the way, in progress, done). Every phone updates live through Supabase Realtime. Accounts, invite codes and the team come from M1. The full plan is in [PLAN.md](PLAN.md).
+[Español](README.es.md)
 
-## Layout
+<p>
+  <img src="docs/media/en/01-jobs-list.png" width="240" alt="Owner dashboard: today's jobs with status chips and the now line">
+  <img src="docs/media/en/14-worker-today.png" width="240" alt="Worker's day: the current job outlined with its next step">
+  <img src="docs/media/en/03-job-detail.png" width="240" alt="Job detail: time, status track, client and checklist">
+</p>
 
-| Path | What |
+**[Download the APK](https://github.com/zxkodas/KodField/releases/latest)** · **Try the demo, no account needed:** open the app and tap "Try the demo". You get a sample business with a full day of jobs, and you can switch between the owner and worker views.
+
+## The problem
+
+Small HVAC, plumbing and electrical businesses run on WhatsApp and paper. The owner doesn't know where the day stands, workers retype the same details, the client keeps asking "when are you coming?", and the proof of work (photos, signature, what was done) gets lost in a chat.
+
+## What I built
+
+| Clients ask for | Kod Field shows it with |
 | --- | --- |
-| `shared/` | Kotlin Multiplatform module: all app code and UI (Compose Multiplatform), for Android and iOS |
-| `androidApp/` | The Android app: just `MainActivity`, which shows `App()` from `shared` |
-| `iosApp/` | The Xcode wrapper for iOS. Not created yet (M8); CI already compiles `shared` for iOS |
-| `supabase/migrations/` | Database schema and row-level security rules |
-| `supabase/tests/` | Database security tests (pgTAP) |
+| Login, accounts, roles | Owner and worker roles, invite codes, a no-account demo |
+| "My data in the cloud" | Supabase Postgres with row-level security per company |
+| Live updates | Status changes show on every phone within seconds (Realtime) |
+| Works with bad signal | Full offline mode: changes queue on the phone and sync later |
+| Camera, photos, files | Before/after photos uploaded to storage, even when taken offline |
+| Documents | PDF quotes and job reports, shared via WhatsApp or email |
+| Notifications | Push when a job is assigned or finished (FCM) |
+| Maps | Today's jobs on a map, directions to the next one |
+| Android **and** iOS | One Kotlin Multiplatform codebase; CI builds the iOS side |
+| A web part | A live tracking page for the end client |
+| Two languages | English and Spanish throughout: app, PDFs, push, web |
 
-## Backend setup (Supabase)
+<p>
+  <img src="docs/media/en/02-jobs-map.png" width="200" alt="Map of today's jobs, pins coloured by status">
+  <img src="docs/media/en/06-evidence.png" width="200" alt="Before and after photos and the client's signature">
+  <img src="docs/media/en/07-signature.png" width="200" alt="The client signs on the phone">
+  <img src="docs/media/en/01-jobs-list-dark.png" width="200" alt="Dark theme">
+</p>
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Phone["Android app (Kotlin Multiplatform + Compose)"]
+    UI[Compose UI] --> VM[ViewModels]
+    VM --> Room[(Room: server copy + outbox)]
+    Room <--> Sync[SyncEngine]
+  end
+  Sync <-->|REST + Realtime| SB[(Supabase Postgres + RLS)]
+  Sync -->|photos| ST[Supabase Storage]
+  SB -->|webhook| EF[Edge Function: push]
+  EF --> FCM[Firebase Cloud Messaging] --> Phone
+  SB -->|broadcast| Web[Tracking page on GitHub Pages]
+  Cron[pg_cron] --> Clean[Edge Function: demo-cleanup] --> SB
+```
+
+- **Offline first.** Every on-site action (status, checklist tick, photo, signature) is written to a local outbox and shown at once. The sync engine sends each job's changes in order and different jobs in parallel. IDs are made on the phone, so every call is safe to repeat; ticks and signatures carry the time they were made and the newest wins. If the server refuses a change (say the owner cancelled the job meanwhile), the app shows exactly what was refused and why.
+- **Security in the database.** Row-level security decides what each person can see and change: workers only touch their own jobs, status only moves forward, only owners cancel. 331 pgTAP assertions test these rules in CI.
+- **Kotlin Multiplatform.** All logic and UI live in `shared/`; the Android app is a thin wrapper. The iOS framework compiles in CI; the iOS app itself, with its map and push, is the next milestone.
+- **CI.** Every push runs the shared unit tests and builds the APK, runs the pgTAP security tests against a local Supabase, and compiles the iOS target. A `v*` tag builds a signed, R8-shrunk release APK and publishes it.
+
+## Design
+
+The visual system is in [DESIGN.md](DESIGN.md): Material 3 with a single blue accent, Atkinson Hyperlegible Next for legibility in sunlight, five status colours used the same way in the list, map, PDFs and tracking page, and a "now" line that turns the job list into a day.
+
+## Running it yourself
+
+### Backend setup (Supabase)
 
 1. Create a free project at [supabase.com](https://supabase.com) (a region close to your users, e.g. São Paulo).
 2. In the project, open **Project Settings → API Keys** and add the project URL and the publishable key to `local.properties` (never commit it):
@@ -36,7 +89,7 @@ Status: **M2, jobs.** Owners add clients, schedule jobs and assign them; workers
 
 Without step 2 the app builds and shows a "No backend configured" screen.
 
-## Build and test
+### Build and test
 
 Needs JDK 17+ and the Android SDK with compile SDK 37.2 (`local.properties` points at it).
 
@@ -50,10 +103,17 @@ On macOS or Linux use `./gradlew`. iOS targets are skipped on Windows and Linux.
 
 The database security tests need Docker: `npx.cmd supabase db start`, then `npx.cmd supabase test db`. CI runs them on every push.
 
-## CI
+### CI
 
 `.github/workflows/ci.yml`, on every push to `main` and every pull request:
 
 - **android**: runs the shared unit tests and builds the APK
 - **database**: starts a local Supabase database and runs the security tests
 - **ios**: compiles the shared code for the iOS simulator on macOS
+
+## Credits
+
+- Typeface: [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/), SIL Open Font License (`licenses/`).
+- Icons: [Material Symbols](https://fonts.google.com/icons), Apache 2.0.
+- Maps: [MapLibre](https://maplibre.org/), tiles from [OpenFreeMap](https://openfreemap.org/), data © OpenStreetMap contributors.
+- Demo photos: [Pexels](https://www.pexels.com/), listed in [supabase/demo-assets/CREDITS.md](supabase/demo-assets/CREDITS.md).
