@@ -16,6 +16,7 @@
   <img src="https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin Multiplatform">
   <img src="https://img.shields.io/badge/Compose-Multiplatform-4285F4?logo=jetpackcompose&logoColor=white" alt="Compose Multiplatform">
   <img src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20Realtime-3FCF8E?logo=supabase&logoColor=white" alt="Supabase">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
 
 <p align="center">
@@ -144,3 +145,7 @@ The database security tests need Docker: `npx.cmd supabase db start`, then `npx.
 - Icons: [Material Symbols](https://fonts.google.com/icons), Apache 2.0.
 - Maps: [MapLibre](https://maplibre.org/), tiles from [OpenFreeMap](https://openfreemap.org/), data © OpenStreetMap contributors.
 - Demo photos: [Pexels](https://www.pexels.com/), listed in [supabase/demo-assets/CREDITS.md](supabase/demo-assets/CREDITS.md).
+
+## License
+
+MIT, see [LICENSE](LICENSE). The bundled font and icons keep their own licenses (listed above).
