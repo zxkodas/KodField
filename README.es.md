@@ -1,16 +1,43 @@
-# Kod Field
+<p align="center">
+  <img src="docs/media/icon.png" width="96" alt="Ícono de Kod Field">
+</p>
 
-**Una app de trabajos para pequeños negocios de oficios.** El dueño planifica y asigna los trabajos; los técnicos los hacen en el lugar desde el teléfono, aunque no haya señal; el cliente final recibe un link de seguimiento en vivo y un informe en PDF. Android e iOS desde un solo código en Kotlin.
+<h1 align="center">Kod Field</h1>
 
-[English](README.md)
+<p align="center">
+  <b>Planificá trabajos y hacelos en el lugar, aunque no haya señal.</b><br>
+  Una app de trabajos para pequeños negocios de oficios: el dueño arma el día, los técnicos hacen los trabajos desde el teléfono y el cliente recibe un link de seguimiento en vivo y un informe en PDF.
+</p>
 
-<p>
+<p align="center">
+  <a href="https://github.com/zxkodas/KodField/releases/latest"><img src="https://img.shields.io/github/v/release/zxkodas/KodField?label=release&color=2A5BB5" alt="Latest release"></a>
+  <a href="https://github.com/zxkodas/KodField/actions/workflows/ci.yml"><img src="https://github.com/zxkodas/KodField/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-34A853?logo=android&logoColor=white" alt="Android 8.0+">
+  <img src="https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin Multiplatform">
+  <img src="https://img.shields.io/badge/Compose-Multiplatform-4285F4?logo=jetpackcompose&logoColor=white" alt="Compose Multiplatform">
+  <img src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20Realtime-3FCF8E?logo=supabase&logoColor=white" alt="Supabase">
+</p>
+
+<p align="center">
+  <a href="https://github.com/zxkodas/KodField/releases/latest"><b>Descargá el APK</b></a> ·
+  <a href="#probala-en-un-minuto"><b>Probá la demo</b></a> ·
+  <a href="#cómo-funciona">Cómo funciona</a> ·
+  <a href="README.md">English</a>
+</p>
+
+<p align="center">
   <img src="docs/media/es/01-jobs-list.png" width="240" alt="Panel del dueño: los trabajos de hoy con su estado y la línea de ahora">
   <img src="docs/media/es/14-worker-today.png" width="240" alt="El día del técnico: el trabajo actual destacado con su próximo paso">
   <img src="docs/media/es/03-job-detail.png" width="240" alt="Detalle del trabajo: horario, estado, cliente y lista de pasos">
 </p>
 
-**[Descargá el APK](https://github.com/zxkodas/KodField/releases/latest)** · **Probá la demo, sin crear cuenta:** abrí la app y tocá "Probar la demo". Tenés un negocio de ejemplo con un día completo de trabajos y podés cambiar entre la vista del dueño y la del técnico.
+## Probala en un minuto
+
+1. Descargá `KodField-x.y.z.apk` del [último release](https://github.com/zxkodas/KodField/releases/latest) y abrilo en un teléfono Android (si te lo pide, permití instalar desde el navegador).
+2. Abrí Kod Field y tocá **Probar la demo**. Sin cuenta y sin mail.
+3. Sos el dueño de un negocio de ejemplo con un día completo de trabajos. En la pestaña **Equipo** tocá **Pasar a la vista de técnico** para ver el mismo día del lado del técnico.
+
+La demo es solo tuya y se borra a la semana.
 
 ## El problema
 

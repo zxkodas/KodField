@@ -1,16 +1,43 @@
-# Kod Field
+<p align="center">
+  <img src="docs/media/icon.png" width="96" alt="Kod Field icon">
+</p>
 
-**A jobs app for small trade businesses.** The owner plans and assigns jobs; workers do them on site from their phone, even with no signal; the end client gets a live tracking link and a PDF report. Android and iOS from one Kotlin codebase.
+<h1 align="center">Kod Field</h1>
 
-[Español](README.es.md)
+<p align="center">
+  <b>Plan jobs, do them on site, even offline.</b><br>
+  A jobs app for small trade businesses: the owner plans the day, workers do the jobs from their phone, and the client gets a live tracking link and a PDF report.
+</p>
 
-<p>
+<p align="center">
+  <a href="https://github.com/zxkodas/KodField/releases/latest"><img src="https://img.shields.io/github/v/release/zxkodas/KodField?label=release&color=2A5BB5" alt="Latest release"></a>
+  <a href="https://github.com/zxkodas/KodField/actions/workflows/ci.yml"><img src="https://github.com/zxkodas/KodField/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-34A853?logo=android&logoColor=white" alt="Android 8.0+">
+  <img src="https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin Multiplatform">
+  <img src="https://img.shields.io/badge/Compose-Multiplatform-4285F4?logo=jetpackcompose&logoColor=white" alt="Compose Multiplatform">
+  <img src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20Realtime-3FCF8E?logo=supabase&logoColor=white" alt="Supabase">
+</p>
+
+<p align="center">
+  <a href="https://github.com/zxkodas/KodField/releases/latest"><b>Download the APK</b></a> ·
+  <a href="#try-it-in-a-minute"><b>Try the demo</b></a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="README.es.md">Español</a>
+</p>
+
+<p align="center">
   <img src="docs/media/en/01-jobs-list.png" width="240" alt="Owner dashboard: today's jobs with status chips and the now line">
   <img src="docs/media/en/14-worker-today.png" width="240" alt="Worker's day: the current job outlined with its next step">
   <img src="docs/media/en/03-job-detail.png" width="240" alt="Job detail: time, status track, client and checklist">
 </p>
 
-**[Download the APK](https://github.com/zxkodas/KodField/releases/latest)** · **Try the demo, no account needed:** open the app and tap "Try the demo". You get a sample business with a full day of jobs, and you can switch between the owner and worker views.
+## Try it in a minute
+
+1. Download `KodField-x.y.z.apk` from the [latest release](https://github.com/zxkodas/KodField/releases/latest) and open it on an Android phone (allow installs from your browser if asked).
+2. Open Kod Field and tap **Try the demo**. No account, no email.
+3. You're the owner of a sample business with a full day of jobs. Open the **Team** tab and tap **Switch to worker view** to see the same day from the technician's side.
+
+The demo is yours alone and is deleted after a week.
 
 ## The problem
 
