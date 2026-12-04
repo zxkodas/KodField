@@ -139,7 +139,6 @@ Kod Field is used outdoors, often one-handed, often in direct sun, by owners and
 
 Dials: ENERGY 1 / RHYTHM 1 / MOTION 1. Calm, uniform, hover-and-state motion only. A working tool: the identity lives in precision, not decoration.
 
-Direction history: chosen at gate 1 (M7b) from "Ahora" (legibility type, now line, layout) merged with the category standard (Material 3 structure and colours). Mocks: `.impeccable/mocks/decision/fusion2.html`.
 
 ## Colors
 
@@ -192,7 +191,7 @@ One family: **Atkinson Hyperlegible Next** (OFL, bundled in `composeResources/fo
 - Spacing scale 4/8/12/16/24/32. Tight inside a group (4–8), 16 between groups, 24 above a section label and 8 below it.
 - Owner shell: top app header (business name, "Laura · Dueña", Demo tag, live state), then content, then the **Material navigation bar** at the bottom (Trabajos, Clientes, Equipo; workers get Trabajos, Equipo). This replaces the top tab row.
 - One primary action per screen, at the bottom: the extended FAB on lists ("Nuevo trabajo"), a full-width filled button pinned to the bottom of detail screens ("Terminar el trabajo"), above the system navigation insets. The worker's list is the one exception: the current job card carries its own next-step button, and no other card has one.
-- Job detail opens with the day, the time window in `timeLarge`, the title in `headlineSmall` and the `StatusTrack`, directly on the ground rather than in a card (a change from the comp, which boxed them): the time is the first thing read on site, and the cards below (client, notes, quotes, checklist, photos) keep their own boundaries. Secondary owner actions (edit, tracking link, report, cancel) live in the top bar's overflow menu.
+- Job detail opens with the day, the time window in `timeLarge`, the title in `headlineSmall` and the `StatusTrack`, directly on the ground rather than in a card (an earlier mockup boxed them): the time is the first thing read on site, and the cards below (client, notes, quotes, checklist, photos) keep their own boundaries. Secondary owner actions (edit, tracking link, report, cancel) live in the top bar's overflow menu.
 - Every touch target is at least 48×48dp, with 8dp between targets.
 
 ## Elevation & Depth
@@ -239,7 +238,7 @@ Material `FilterChip`, 8dp radius, 36dp tall inside a 48dp touch row. Selected: 
 
 ### Header and navigation (`Chrome.kt`)
 - `AppHeader(title, subtitle, demo, indicator)`: business name in `titleLarge` on its own line (one line, ellipsis), then a row with "Person · Role", the `DemoTag`, and the live indicator at the end, so a longer indicator ("Sin conexión") never pushes the title onto two lines.
-- Jobs tab: a Material segmented control (Lista / Mapa) sits under the header. It is product truth since M6 (the map), not part of the comp.
+- Jobs tab: a Material segmented control (Lista / Mapa) sits under the header. It has been there since the map was added.
 - `TopBar(title, onBack, actions)`: 64dp, back arrow icon (not a "← Volver" text button), title in `titleLarge`.
 - `KodNavigationBar(items, selected, onSelect)`: Material `NavigationBar` with outlined icons, filled when selected.
 - `DemoTag`: "Demo" in `labelMedium` on `secondaryContainer`, 4dp radius. It marks a real state (this is a demo business), never decoration.
