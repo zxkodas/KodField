@@ -1,5 +1,6 @@
 package app.kod.field.ui
 
+import app.kod.field.ui.components.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -104,7 +105,7 @@ fun TeamScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                PrimaryButton(stringResource(Res.string.team_invite_button), form.busy, onCreateInvite)
+                PrimaryButton(stringResource(Res.string.team_invite_button), form.busy, onClick = onCreateInvite)
             }
             OutlinedButton(onClick = onOpenBusiness, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.team_business_details)) }
         }

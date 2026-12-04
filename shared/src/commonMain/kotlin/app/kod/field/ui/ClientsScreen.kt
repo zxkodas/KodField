@@ -1,5 +1,6 @@
 package app.kod.field.ui
 
+import app.kod.field.ui.components.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -102,7 +103,7 @@ fun ClientEditor(
         editor.error?.let {
             Text(it.message.get(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
-        PrimaryButton(stringResource(if (client == null) Res.string.client_add else Res.string.action_save_changes), editor.busy, ::submit)
+        PrimaryButton(stringResource(if (client == null) Res.string.client_add else Res.string.action_save_changes), editor.busy, onClick = ::submit)
     }
 }
 

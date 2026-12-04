@@ -1,5 +1,6 @@
 package app.kod.field.ui
 
+import app.kod.field.ui.components.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -138,6 +139,6 @@ fun BusinessEditor(
         (pickError ?: editor.error)?.let {
             Text(it.message.get(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
-        PrimaryButton(stringResource(Res.string.action_save), editor.busy, ::submit)
+        PrimaryButton(stringResource(Res.string.action_save), editor.busy, onClick = ::submit)
     }
 }

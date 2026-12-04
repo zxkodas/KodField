@@ -1,6 +1,9 @@
 .gradle/
 build/
 local.properties
+docs/media/before/
+docs/media/after/
+docs/media/raw/
 .idea/
 *.iml
 .kotlin/

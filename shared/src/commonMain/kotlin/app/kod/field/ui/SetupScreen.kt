@@ -1,5 +1,6 @@
 package app.kod.field.ui
 
+import app.kod.field.ui.components.*
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -98,7 +99,7 @@ fun SetupScreen(
             )
         }
         FormMessage(form)
-        PrimaryButton(stringResource(if (mode) Res.string.setup_join else Res.string.setup_create), form.busy, ::submit)
+        PrimaryButton(stringResource(if (mode) Res.string.setup_join else Res.string.setup_create), form.busy, onClick = ::submit)
         TextButton(onClick = onSignOut) { Text(stringResource(Res.string.action_sign_out)) }
     }
 }

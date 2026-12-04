@@ -1,4 +1,4 @@
-package app.kod.field.ui
+package app.kod.field.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -17,8 +16,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
@@ -32,7 +29,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.kod.field.account.FormState
 import app.kod.field.get
-import app.kod.field.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 /** A centered, scrollable column that stays readable on tablets and clear of the keyboard. */
@@ -47,7 +43,7 @@ fun FormPage(modifier: Modifier = Modifier.safeDrawingPadding(), content: @Compo
                 .widthIn(max = 480.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 32.dp),
+                .padding(horizontal = 16.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             content = content,
         )
@@ -77,6 +73,8 @@ fun Field(
         singleLine = singleLine,
         minLines = if (singleLine) 1 else 3,
         isError = isError,
+        shape = MaterialTheme.shapes.medium,
+        textStyle = MaterialTheme.typography.bodyLarge,
         keyboardOptions = KeyboardOptions(
             capitalization = if (keyboardType == KeyboardType.Text) capitalization else KeyboardCapitalization.None,
             keyboardType = keyboardType,
@@ -97,6 +95,8 @@ fun PasswordField(state: TextFieldState, label: String, supportingText: String? 
     OutlinedSecureTextField(
         state = state,
         label = { Text(label) },
+        shape = MaterialTheme.shapes.medium,
+        textStyle = MaterialTheme.typography.bodyLarge,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
         onKeyboardAction = KeyboardActionHandler { onDone() },
         supportingText = supportingText?.let { { Text(it) } },
@@ -112,23 +112,5 @@ fun FormMessage(form: FormState) {
     }
     form.notice?.let {
         Text(stringResource(it), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-fun PrimaryButton(text: String, busy: Boolean, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-        if (busy) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-        } else {
-            Text(text)
-        }
-    }
-}
-
-@Composable
-fun CenteredProgress() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
     }
 }

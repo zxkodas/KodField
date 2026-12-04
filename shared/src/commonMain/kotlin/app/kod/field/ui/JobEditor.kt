@@ -1,5 +1,6 @@
 package app.kod.field.ui
 
+import app.kod.field.ui.components.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -118,7 +119,7 @@ fun JobEditor(
         editor.error?.let {
             Text(it.message.get(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
-        PrimaryButton(stringResource(if (job == null) Res.string.job_editor_create else Res.string.action_save_changes), editor.busy, ::submit)
+        PrimaryButton(stringResource(if (job == null) Res.string.job_editor_create else Res.string.action_save_changes), editor.busy, onClick = ::submit)
         if (job == null) {
             Text(
                 stringResource(Res.string.job_editor_checklist_hint),

@@ -1,5 +1,6 @@
 package app.kod.field.ui
 
+import app.kod.field.ui.components.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -233,7 +234,7 @@ private fun JobCard(
                             modifier = Modifier.padding(end = 8.dp),
                         )
                     }
-                    StatusBadge(job.status)
+                    StatusChip(job.status)
                 }
                 Text(job.title, style = MaterialTheme.typography.titleMedium)
                 if (job.id in state.waitingJobs) {
@@ -283,31 +284,3 @@ private fun JobCard(
     }
 }
 
-@Composable
-fun StatusBadge(status: JobStatus) {
-    val colors = MaterialTheme.colorScheme
-    val (container, content) = when (status) {
-        JobStatus.Scheduled -> colors.surfaceContainerHighest to colors.onSurfaceVariant
-        JobStatus.OnTheWay -> colors.tertiaryContainer to colors.onTertiaryContainer
-        JobStatus.InProgress -> colors.primaryContainer to colors.onPrimaryContainer
-        JobStatus.Done -> colors.secondaryContainer to colors.onSecondaryContainer
-        JobStatus.Cancelled -> colors.errorContainer to colors.onErrorContainer
-    }
-    Surface(color = container, contentColor = content, shape = RoundedCornerShape(8.dp)) {
-        Text(
-            stringResource(status.label),
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        )
-    }
-}
-
-@Composable
-fun EmptyMessage(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
-    )
-}

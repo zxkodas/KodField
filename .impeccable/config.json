@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "web/track/index.html"
+        ],
+        "createdAt": "2026-12-04T00:51:35.660Z",
+        "reason": "false positive: the logo img is hidden and track.js sets its src only when the company has a logo (design section 6)"
+      }
+    ]
+  }
+}

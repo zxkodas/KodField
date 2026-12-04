@@ -1,5 +1,6 @@
 package app.kod.field.ui
 
+import app.kod.field.ui.components.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -235,7 +236,7 @@ fun QuoteEditor(
             }
             TextButton(onClick = { confirmDelete = true }) { Text(stringResource(Res.string.quote_delete), color = MaterialTheme.colorScheme.error) }
         } else {
-            PrimaryButton(stringResource(if (quote == null) Res.string.quote_save else Res.string.action_save_changes), editor.busy, ::submit)
+            PrimaryButton(stringResource(if (quote == null) Res.string.quote_save else Res.string.action_save_changes), editor.busy, onClick = ::submit)
             if (quote != null) {
                 Text(
                     stringResource(Res.string.quote_save_hint),

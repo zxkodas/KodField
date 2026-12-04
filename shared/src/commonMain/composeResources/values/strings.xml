@@ -4,25 +4,25 @@
 
     <!-- Errors on the job, client, quote and business screens -->
     <string name="error_job_not_found">That job is no longer available. It may have been reassigned.</string>
-    <string name="error_status_invalid">That status change isn\'t allowed. The list has been refreshed.</string>
+    <string name="error_status_invalid">That status change isn't allowed. The list has been refreshed.</string>
     <string name="error_not_owner">Only the company owner can do that.</string>
     <string name="error_invalid_title">Give the job a short title (up to %1$d characters).</string>
     <string name="error_invalid_description">The notes are too long (up to %1$d characters).</string>
     <string name="error_invalid_window">The job has to end after it starts.</string>
     <string name="error_no_client">Pick a client for the job, or add one first.</string>
     <string name="error_invalid_client_name">Give the client a name (up to %1$d characters).</string>
-    <string name="error_invalid_phone">That phone number doesn\'t look right.</string>
+    <string name="error_invalid_phone">That phone number doesn't look right.</string>
     <string name="error_invalid_address">The address is too long (up to %1$d characters).</string>
-    <string name="error_client_invalid">That client can\'t be used. It may have been removed.</string>
-    <string name="error_assignee_invalid">That person isn\'t on the team anymore. Pick someone else.</string>
+    <string name="error_client_invalid">That client can't be used. It may have been removed.</string>
+    <string name="error_assignee_invalid">That person isn't on the team anymore. Pick someone else.</string>
     <string name="error_item_not_found">That checklist item is no longer there. The list has been refreshed.</string>
-    <string name="error_job_closed">This job is finished, so it can\'t be changed anymore.</string>
+    <string name="error_job_closed">This job is finished, so it can't be changed anymore.</string>
     <string name="error_invalid_item_text">Checklist items need text (up to %1$d characters).</string>
     <string name="error_job_invalid">That job is no longer available.</string>
     <string name="error_invalid_signer_name">Write the name of the person signing.</string>
     <string name="error_empty_signature">Ask the client to sign in the box first.</string>
-    <string name="error_invalid_signature">That signature couldn\'t be saved. Clear it and sign again.</string>
-    <string name="error_photo_failed">The photo couldn\'t be saved. Try again.</string>
+    <string name="error_invalid_signature">That signature couldn't be saved. Clear it and sign again.</string>
+    <string name="error_photo_failed">The photo couldn't be saved. Try again.</string>
     <string name="error_invalid_items">A quote needs between 1 and %1$d items.</string>
     <string name="error_invalid_item_description">Each item needs a description (up to %1$d characters).</string>
     <string name="error_invalid_quantity">Check the quantities: more than 0, with up to 2 decimals.</string>
@@ -31,29 +31,29 @@
     <string name="error_invalid_quote_notes">The notes are too long (up to %1$d characters).</string>
     <string name="error_quote_not_found">That quote is no longer there. The list has been refreshed.</string>
     <string name="error_invalid_business_name">Give the business a name (up to %1$d characters).</string>
-    <string name="error_invalid_email">That email address doesn\'t look right.</string>
+    <string name="error_invalid_email">That email address doesn't look right.</string>
     <string name="error_invalid_tax_id">The tax ID is too long (up to %1$d characters).</string>
     <string name="error_invalid_currency">Pick ARS, USD or EUR.</string>
-    <string name="error_not_placed">Couldn\'t place this address on the map. You can set the pin.</string>
-    <string name="error_invalid_push_token">That phone can\'t get notifications.</string>
-    <string name="error_invalid_logo">That logo couldn\'t be saved. Pick a PNG or JPEG image and try again.</string>
-    <string name="error_report_photos_missing">Some photos aren\'t on this phone yet. Connect to the internet and try again.</string>
-    <string name="error_pdf_failed">The PDF couldn\'t be made. Try again.</string>
-    <string name="error_no_pdf_app">There\'s no app on this phone that opens PDFs. Use Share instead.</string>
-    <string name="error_needs_connection">Jobs, clients, quotes and business details need a connection to create or edit. Try again when you\'re back online.</string>
+    <string name="error_not_placed">Couldn't place this address on the map. You can set the pin.</string>
+    <string name="error_invalid_push_token">That phone can't get notifications.</string>
+    <string name="error_invalid_logo">That logo couldn't be saved. Pick a PNG or JPEG image and try again.</string>
+    <string name="error_report_photos_missing">Some photos aren't on this phone yet. Connect to the internet and try again.</string>
+    <string name="error_pdf_failed">The PDF couldn't be made. Try again.</string>
+    <string name="error_no_pdf_app">There's no app on this phone that opens PDFs. Use Share instead.</string>
+    <string name="error_needs_connection">Jobs, clients, quotes and business details need a connection to create or edit. Try again when you're back online.</string>
     <string name="error_signed_out">Your session ended. Sign in again.</string>
-    <string name="error_network">Can\'t reach the server. Check your connection and try again.</string>
+    <string name="error_network">Can't reach the server. Check your connection and try again.</string>
     <string name="error_unknown">Something went wrong. Try again.</string>
 
     <!-- Errors on the account screens -->
     <string name="account_error_invalid_credentials">Wrong email or password.</string>
-    <string name="account_error_email_taken">There\'s already an account with this email. Sign in instead.</string>
+    <string name="account_error_email_taken">There's already an account with this email. Sign in instead.</string>
     <string name="account_error_email_not_confirmed">Confirm your email first: open the link we sent you, then sign in.</string>
     <string name="account_error_weak_password">Pick a stronger password: at least %1$d characters.</string>
-    <string name="account_error_already_member">You\'re already part of a company.</string>
-    <string name="account_error_invite_invalid">That code doesn\'t work. It may be wrong, already used, or expired. Ask for a new one.</string>
-    <string name="account_error_invalid_name">Names can\'t be empty.</string>
-    <string name="account_error_name_looks_like_code">That business name looks like an invite code. To join a team, pick \"I have a code\". To keep this name, tap Create again.</string>
+    <string name="account_error_already_member">You're already part of a company.</string>
+    <string name="account_error_invite_invalid">That code doesn't work. It may be wrong, already used, or expired. Ask for a new one.</string>
+    <string name="account_error_invalid_name">Names can't be empty.</string>
+    <string name="account_error_name_looks_like_code">That business name looks like an invite code. To join a team, pick "I have a code". To keep this name, tap Create again.</string>
 
     <!-- Shared buttons -->
     <string name="action_try_again">Try again</string>
@@ -87,7 +87,7 @@
     <string name="setup_invite_code">Invite code</string>
     <string name="setup_invite_hint">8 characters, from the business owner</string>
     <string name="setup_business_name">Business name</string>
-    <string name="setup_looks_like_code">This looks like an invite code. If the owner sent it to you, pick \"I have a code\".</string>
+    <string name="setup_looks_like_code">This looks like an invite code. If the owner sent it to you, pick "I have a code".</string>
     <string name="setup_join">Join the team</string>
     <string name="setup_create">Create the business</string>
 
@@ -112,15 +112,15 @@
     <string name="sync_live">Live</string>
     <string name="sync_offline">Offline</string>
     <string name="refused_title">Changes not saved</string>
-    <string name="refused_body">The server didn\'t accept these changes made on this phone, so they were left out.</string>
+    <string name="refused_body">The server didn't accept these changes made on this phone, so they were left out.</string>
     <string name="refused_not_saved">Not saved: %1$s</string>
     <string name="refused_job_removed">This job was removed or given to someone else.</string>
     <string name="refused_cancelled">The owner cancelled this job.</string>
     <string name="refused_done">This job was already finished.</string>
     <string name="signout_title">Sign out now?</string>
     <plurals name="signout_body">
-        <item quantity="one">%1$d change made on this phone hasn\'t reached the server yet. Signing out deletes it.</item>
-        <item quantity="other">%1$d changes made on this phone haven\'t reached the server yet. Signing out deletes them.</item>
+        <item quantity="one">%1$d change made on this phone hasn't reached the server yet. Signing out deletes it.</item>
+        <item quantity="other">%1$d changes made on this phone haven't reached the server yet. Signing out deletes them.</item>
     </plurals>
     <string name="signout_anyway">Sign out anyway</string>
     <string name="signout_stay">Stay signed in</string>
@@ -128,7 +128,7 @@
     <!-- Queued change labels (listed when the server refuses them) -->
     <string name="change_tick">Checklist tick</string>
     <string name="change_untick">Checklist untick</string>
-    <string name="change_new_item">New checklist item \"%1$s\"</string>
+    <string name="change_new_item">New checklist item "%1$s"</string>
     <string name="change_removed_item">Removed checklist item</string>
     <string name="change_photo_before">Before photo</string>
     <string name="change_photo_after">After photo</string>
@@ -142,7 +142,7 @@
     <string name="status_done">Done</string>
     <string name="status_cancelled">Cancelled</string>
     <string name="action_schedule">Schedule</string>
-    <string name="action_on_my_way">I\'m on my way</string>
+    <string name="action_on_my_way">I'm on my way</string>
     <string name="action_start_job">Start the job</string>
     <string name="action_finish_job">Finish the job</string>
     <string name="action_cancel_job">Cancel the job</string>
@@ -165,6 +165,7 @@
 
     <!-- Dates -->
     <string name="day_today">Today</string>
+    <string name="now_line">Now %1$s</string>
     <string name="day_tomorrow">Tomorrow</string>
     <string name="day_yesterday">Yesterday</string>
     <string name="date_short">%1$s %2$d %3$s</string>
@@ -245,7 +246,7 @@
     <string name="jobs_filter_status">%1$s %2$d</string>
     <string name="jobs_empty_no_clients">Add your first client in the Clients tab, then create a job for them here.</string>
     <string name="jobs_empty_owner">No jobs yet. Tap New job to schedule one.</string>
-    <string name="jobs_empty_worker">No jobs assigned to you yet. New ones appear here as soon as they\'re assigned.</string>
+    <string name="jobs_empty_worker">No jobs assigned to you yet. New ones appear here as soon as they're assigned.</string>
     <string name="job_card_checklist">Checklist %1$s</string>
     <string name="job_card_waiting">Saved on this phone · waiting to sync</string>
     <string name="job_unassigned">Unassigned</string>
@@ -256,7 +257,7 @@
     <string name="tab_team">Team</string>
     <string name="fab_new_job">New job</string>
     <string name="fab_new_client">New client</string>
-    <string name="refused_snackbar">Some changes weren\'t saved. Tap \"not saved\" at the top to see why.</string>
+    <string name="refused_snackbar">Some changes weren't saved. Tap "not saved" at the top to see why.</string>
     <string name="title_job">Job</string>
     <string name="title_quote">Quote</string>
     <string name="title_signature">Client signature</string>
@@ -282,15 +283,15 @@
     <string name="detail_cancel_this">Cancel this job</string>
     <string name="finish_dialog_title">Finish with steps left?</string>
     <plurals name="finish_dialog_body">
-        <item quantity="one">%1$d checklist step isn\'t ticked.</item>
-        <item quantity="other">%1$d checklist steps aren\'t ticked.</item>
+        <item quantity="one">%1$d checklist step isn't ticked.</item>
+        <item quantity="other">%1$d checklist steps aren't ticked.</item>
     </plurals>
     <string name="finish_anyway">Finish anyway</string>
     <string name="new_link_title">Make a new tracking link?</string>
     <string name="new_link_body">The old link will stop working.</string>
     <string name="new_link_confirm">New link</string>
     <string name="cancel_dialog_title">Cancel this job?</string>
-    <string name="cancel_dialog_body">The worker will see it as cancelled. This can\'t be undone.</string>
+    <string name="cancel_dialog_body">The worker will see it as cancelled. This can't be undone.</string>
     <string name="cancel_dialog_confirm">Cancel job</string>
     <string name="cancel_dialog_keep">Keep it</string>
     <string name="quotes_title">Quotes</string>
@@ -315,12 +316,12 @@
     <string name="photo_gallery">From gallery</string>
     <string name="photo_waiting">Waiting</string>
     <string name="photo_delete_title">Delete this photo?</string>
-    <string name="photo_delete_body">It\'s removed for everyone. This can\'t be undone.</string>
+    <string name="photo_delete_body">It's removed for everyone. This can't be undone.</string>
     <string name="signature_signed_by">Signed by %1$s</string>
-    <string name="signature_get">Get the client\'s signature</string>
+    <string name="signature_get">Get the client's signature</string>
     <string name="signature_again">Sign again</string>
-    <string name="signature_ask_name">Ask %1$s to sign in the box to confirm \"%2$s\" was done.</string>
-    <string name="signature_ask_client">Ask the client to sign in the box to confirm \"%1$s\" was done.</string>
+    <string name="signature_ask_name">Ask %1$s to sign in the box to confirm "%2$s" was done.</string>
+    <string name="signature_ask_client">Ask the client to sign in the box to confirm "%1$s" was done.</string>
     <string name="signature_here">Sign here</string>
     <string name="signature_clear">Clear</string>
     <string name="signature_name">Name of the person signing</string>
@@ -359,7 +360,7 @@
     <!-- Business details -->
     <string name="business_intro">These go at the top of your quotes and job reports.</string>
     <string name="business_logo">Logo</string>
-    <string name="business_logo_missing">The logo isn\'t on this phone yet.</string>
+    <string name="business_logo_missing">The logo isn't on this phone yet.</string>
     <string name="business_logo_choose">Choose logo</string>
     <string name="business_logo_change">Change logo</string>
     <string name="business_logo_remove">Remove logo</string>
@@ -391,7 +392,7 @@
     <string name="quote_save">Save quote</string>
     <string name="quote_save_hint">Save your changes to share or open the PDF.</string>
     <string name="quote_delete_title">Delete %1$s?</string>
-    <string name="quote_delete_body">The quote is removed for good. Its number isn\'t used again.</string>
+    <string name="quote_delete_body">The quote is removed for good. Its number isn't used again.</string>
     <string name="map_ios_later">Map comes on iPhone later</string>
 
     <string name="auth_try_demo">Try the demo</string>

@@ -53,7 +53,7 @@
     <string name="account_error_already_member">Ya formás parte de un equipo.</string>
     <string name="account_error_invite_invalid">Ese código no sirve. Puede estar mal escrito, ya usado o vencido. Pedí uno nuevo.</string>
     <string name="account_error_invalid_name">Los nombres no pueden estar vacíos.</string>
-    <string name="account_error_name_looks_like_code">Ese nombre de negocio parece un código de invitación. Para unirte a un equipo, elegí \"Tengo un código\". Para quedarte con este nombre, tocá Crear de nuevo.</string>
+    <string name="account_error_name_looks_like_code">Ese nombre de negocio parece un código de invitación. Para unirte a un equipo, elegí "Tengo un código". Para quedarte con este nombre, tocá Crear de nuevo.</string>
 
     <!-- Botones comunes -->
     <string name="action_try_again">Probar de nuevo</string>
@@ -87,7 +87,7 @@
     <string name="setup_invite_code">Código de invitación</string>
     <string name="setup_invite_hint">8 caracteres, del dueño del negocio</string>
     <string name="setup_business_name">Nombre del negocio</string>
-    <string name="setup_looks_like_code">Esto parece un código de invitación. Si te lo mandó el dueño, elegí \"Tengo un código\".</string>
+    <string name="setup_looks_like_code">Esto parece un código de invitación. Si te lo mandó el dueño, elegí "Tengo un código".</string>
     <string name="setup_join">Unirme al equipo</string>
     <string name="setup_create">Crear el negocio</string>
 
@@ -130,7 +130,7 @@
     <!-- Cambios en cola -->
     <string name="change_tick">Paso de la lista tildado</string>
     <string name="change_untick">Paso de la lista destildado</string>
-    <string name="change_new_item">Nuevo paso de la lista \"%1$s\"</string>
+    <string name="change_new_item">Nuevo paso de la lista "%1$s"</string>
     <string name="change_removed_item">Paso de la lista eliminado</string>
     <string name="change_photo_before">Foto del antes</string>
     <string name="change_photo_after">Foto del después</string>
@@ -167,6 +167,7 @@
 
     <!-- Fechas -->
     <string name="day_today">Hoy</string>
+    <string name="now_line">Ahora %1$s</string>
     <string name="day_tomorrow">Mañana</string>
     <string name="day_yesterday">Ayer</string>
     <string name="date_short">%1$s %2$d %3$s</string>
@@ -258,7 +259,7 @@
     <string name="tab_team">Equipo</string>
     <string name="fab_new_job">Nuevo trabajo</string>
     <string name="fab_new_client">Nuevo cliente</string>
-    <string name="refused_snackbar">Algunos cambios no se guardaron. Tocá \"sin guardar\" arriba para ver por qué.</string>
+    <string name="refused_snackbar">Algunos cambios no se guardaron. Tocá "sin guardar" arriba para ver por qué.</string>
     <string name="title_job">Trabajo</string>
     <string name="title_quote">Presupuesto</string>
     <string name="title_signature">Firma del cliente</string>
@@ -322,8 +323,8 @@
     <string name="signature_signed_by">Firmado por %1$s</string>
     <string name="signature_get">Pedir la firma del cliente</string>
     <string name="signature_again">Firmar de nuevo</string>
-    <string name="signature_ask_name">Pedile a %1$s que firme en el recuadro para confirmar que se hizo \"%2$s\".</string>
-    <string name="signature_ask_client">Pedile al cliente que firme en el recuadro para confirmar que se hizo \"%1$s\".</string>
+    <string name="signature_ask_name">Pedile a %1$s que firme en el recuadro para confirmar que se hizo "%2$s".</string>
+    <string name="signature_ask_client">Pedile al cliente que firme en el recuadro para confirmar que se hizo "%1$s".</string>
     <string name="signature_here">Firmá acá</string>
     <string name="signature_clear">Borrar</string>
     <string name="signature_name">Nombre de quien firma</string>

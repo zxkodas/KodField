@@ -19,11 +19,11 @@ import app.kod.field.jobs.JobsViewModel
 import app.kod.field.resources.*
 import org.jetbrains.compose.resources.stringResource
 import app.kod.field.ui.AuthScreen
-import app.kod.field.ui.CenteredProgress
-import app.kod.field.ui.FormPage
+import app.kod.field.ui.components.CenteredProgress
+import app.kod.field.ui.components.FormPage
 import app.kod.field.ui.MainScreen
 import app.kod.field.ui.KodFieldTheme
-import app.kod.field.ui.PrimaryButton
+import app.kod.field.ui.components.PrimaryButton
 import app.kod.field.ui.SetupScreen
 
 @Composable

@@ -34,6 +34,12 @@ object Schedule {
         return (upcoming + past).map { DaySection(it, byDay.getValue(it)) }
     }
 
+    /**
+     * Where the "now" line goes in a day's jobs (sorted by start, as [sections] returns them): after
+     * every job that has started, before the first one that hasn't.
+     */
+    fun nowIndex(jobs: List<Job>, now: Instant): Int = jobs.count { it.start <= now }
+
     fun countsByStatus(jobs: List<Job>): Map<JobStatus, Int> =
         JobStatus.entries.associateWith { status -> jobs.count { it.status == status } }
 

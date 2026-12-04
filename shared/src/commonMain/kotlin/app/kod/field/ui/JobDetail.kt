@@ -1,5 +1,6 @@
 package app.kod.field.ui
 
+import app.kod.field.ui.components.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -105,7 +106,7 @@ fun JobDetail(
 
     EditorPage(title = job.title, onBack = onBack) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatusBadge(job.status)
+            StatusChip(job.status)
             val day = Schedule.dayLabel(job.start.toLocalDateTime(zone).date, Clock.System.todayIn(zone)).get()
             Text(
                 "$day · ${Schedule.timeWindow(job.start, job.end, zone)}",

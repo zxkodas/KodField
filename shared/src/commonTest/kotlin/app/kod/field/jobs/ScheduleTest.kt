@@ -88,4 +88,17 @@ class ScheduleTest {
         assertEquals("09:00–11:30", Schedule.timeWindow(start, end, zone))
         assertEquals(start, Schedule.at(today, LocalTime(9, 0), zone))
     }
+
+    @Test
+    fun nowLineGoesAfterTheJobsThatHaveStarted() {
+        val day = listOf(
+            job("08:00", "2026-12-03T11:00:00Z"),
+            job("10:30", "2026-12-03T13:30:00Z"),
+            job("14:00", "2026-12-03T17:00:00Z"),
+        )
+        assertEquals(0, Schedule.nowIndex(day, Instant.parse("2026-12-03T10:00:00Z")))
+        assertEquals(2, Schedule.nowIndex(day, Instant.parse("2026-12-03T14:12:00Z")))
+        assertEquals(2, Schedule.nowIndex(day, Instant.parse("2026-12-03T13:30:00Z")))
+        assertEquals(3, Schedule.nowIndex(day, Instant.parse("2026-12-03T22:00:00Z")))
+    }
 }
