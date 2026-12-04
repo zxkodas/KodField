@@ -72,14 +72,20 @@ fun SecondaryButton(
  * screen's one primary action and the present moment.
  */
 @Composable
-fun QuietButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+fun QuietButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    icon: DrawableResource? = null,
+    onClick: () -> Unit,
+) {
     TextButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = 48.dp),
         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
     ) {
-        Text(text, textAlign = TextAlign.Center)
+        ButtonContent(text, icon)
     }
 }
 

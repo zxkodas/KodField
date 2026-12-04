@@ -441,4 +441,21 @@
     <string name="quote_section_details">Detalles</string>
     <string name="quote_items_empty_title">Todavía no hay ítems</string>
     <string name="quote_items_empty_body">Agregá lo que cobrás: trabajo, materiales, traslado.</string>
+
+    <!-- Bienvenida y ajustes -->
+    <string name="auth_demo_title">¿Solo querés mirar?</string>
+    <string name="action_settings">Ajustes</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_account">Cuenta</string>
+    <string name="option_system">Sistema</string>
+    <string name="option_light">Claro</string>
+    <string name="option_dark">Oscuro</string>
+    <string name="option_english">English</string>
+    <string name="option_spanish">Español</string>
+    <string name="settings_name">Nombre</string>
+    <string name="settings_role">Rol</string>
+    <string name="settings_business">Negocio</string>
+    <string name="settings_sign_out_title">¿Cerrar sesión?</string>
+    <string name="settings_leave_demo_title">¿Salir de la demo?</string>
 </resources>

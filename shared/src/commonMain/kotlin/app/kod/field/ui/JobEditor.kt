@@ -2,7 +2,9 @@ package app.kod.field.ui
 
 import app.kod.field.ui.components.*
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -75,7 +77,14 @@ fun JobEditor(
         )
     }
 
-    EditorPage(title = stringResource(if (job == null) Res.string.fab_new_job else Res.string.detail_edit), onBack = onBack) {
+    val today = Clock.System.todayIn(zone)
+    EditorPage(
+        title = stringResource(if (job == null) Res.string.fab_new_job else Res.string.detail_edit),
+        onBack = onBack,
+        bottomBar = if (state.clients.isEmpty()) null else ({
+            PrimaryButton(stringResource(if (job == null) Res.string.job_editor_create else Res.string.action_save_changes), editor.busy, onClick = ::submit)
+        }),
+    ) {
         if (state.clients.isEmpty()) {
             EmptyState(
                 title = stringResource(Res.string.job_editor_add_client_first),
@@ -85,52 +94,72 @@ fun JobEditor(
             return@EditorPage
         }
 
-        FormSection(stringResource(Res.string.job_section_job))
-        MenuField(
-            label = stringResource(Res.string.job_editor_client),
-            value = clientId?.let { state.client(it)?.name }.orEmpty(),
-            options = state.clients,
-            optionLabel = { it.name },
-            onSelect = { clientId = it.id },
-        )
-        QuietButton(stringResource(Res.string.job_editor_add_new_client), onClick = onAddClient)
-        Field(
-            title,
-            { title = it },
-            stringResource(Res.string.job_editor_title),
-            supportingText = stringResource(Res.string.job_editor_title_hint),
-        )
+        val header = Modifier.padding(top = 8.dp, bottom = 8.dp)
+        // One child, so the gaps between sections are the ones set here and not the page's.
+        Column {
+            FormSection(stringResource(Res.string.job_section_job), header)
+            KodCard {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MenuField(
+                        label = stringResource(Res.string.job_editor_client),
+                        value = clientId?.let { state.client(it)?.name }.orEmpty(),
+                        options = state.clients,
+                        optionLabel = { it.name },
+                        onSelect = { clientId = it.id },
+                    )
+                    QuietButton(stringResource(Res.string.job_editor_add_new_client), icon = KodIcons.Add, onClick = onAddClient)
+                    Field(
+                        title,
+                        { title = it },
+                        stringResource(Res.string.job_editor_title),
+                        supportingText = stringResource(Res.string.job_editor_title_hint),
+                    )
+                    if (job == null) {
+                        Text(
+                            stringResource(Res.string.job_editor_checklist_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
 
-        FormSection(stringResource(Res.string.job_section_when))
-        DialogField(stringResource(Res.string.job_editor_day), Schedule.dayLabel(date, Clock.System.todayIn(zone)).get() + " · " + date, Modifier.fillMaxWidth()) {
-            picker = PickerOpen.Date
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            DialogField(stringResource(Res.string.job_editor_from), Schedule.time(start), Modifier.weight(1f)) { picker = PickerOpen.Start }
-            DialogField(stringResource(Res.string.job_editor_to), Schedule.time(end), Modifier.weight(1f)) { picker = PickerOpen.End }
-        }
+            FormSection(stringResource(Res.string.job_section_when), header)
+            KodCard {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    DialogField(stringResource(Res.string.job_editor_day), Schedule.dayHeader(date, today).get(), Modifier.fillMaxWidth()) {
+                        picker = PickerOpen.Date
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        DialogField(stringResource(Res.string.job_editor_from), Schedule.time(start), Modifier.weight(1f)) { picker = PickerOpen.Start }
+                        DialogField(stringResource(Res.string.job_editor_to), Schedule.time(end), Modifier.weight(1f)) { picker = PickerOpen.End }
+                    }
+                }
+            }
 
-        FormSection(stringResource(Res.string.job_section_who))
-        val unassigned = Member(userId = "", displayName = stringResource(Res.string.job_unassigned), role = Role.Worker)
-        MenuField(
-            label = stringResource(Res.string.job_editor_assigned_to),
-            value = state.member(assignedTo)?.displayName ?: unassigned.displayName,
-            options = listOf(unassigned) + state.members,
-            optionLabel = { if (it.role == Role.Owner) stringResource(Res.string.job_editor_owner_option, it.displayName) else it.displayName },
-            onSelect = { assignedTo = it.userId.ifEmpty { null } },
-        )
-        Field(notes, { notes = it }, stringResource(Res.string.job_editor_notes), singleLine = false)
+            FormSection(stringResource(Res.string.job_section_who), header)
+            KodCard {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val unassigned = Member(userId = "", displayName = stringResource(Res.string.job_unassigned), role = Role.Worker)
+                    MenuField(
+                        label = stringResource(Res.string.job_editor_assigned_to),
+                        value = state.member(assignedTo)?.displayName ?: unassigned.displayName,
+                        options = listOf(unassigned) + state.members,
+                        optionLabel = { if (it.role == Role.Owner) stringResource(Res.string.job_editor_owner_option, it.displayName) else it.displayName },
+                        onSelect = { assignedTo = it.userId.ifEmpty { null } },
+                    )
+                    Field(notes, { notes = it }, stringResource(Res.string.job_editor_notes), singleLine = false)
+                }
+            }
 
-        editor.error?.let {
-            Text(it.message.get(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-        }
-        PrimaryButton(stringResource(if (job == null) Res.string.job_editor_create else Res.string.action_save_changes), editor.busy, onClick = ::submit)
-        if (job == null) {
-            Text(
-                stringResource(Res.string.job_editor_checklist_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            editor.error?.let {
+                Text(
+                    it.message.get(),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
         }
     }
 

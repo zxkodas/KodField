@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -87,6 +88,7 @@ fun MainScreen(
     val snackbar = remember { SnackbarHostState() }
     // Keeps each screen's saved state (scroll position, typed text) while another one is on top.
     val screens = rememberSaveableStateHolder()
+    var mapSheetOpen by remember { mutableStateOf(false) }
     var showRefused by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf<Int?>(null) }
     val refusedNotice = stringResource(Res.string.refused_snackbar)
@@ -198,6 +200,15 @@ fun MainScreen(
                             )
                         }
                     }
+                    "settings" -> SettingsScreen(
+                        membership = membership,
+                        companyName = state.company?.name ?: membership.companyName,
+                        onSignOut = {
+                            val unsent = state.sync.waiting + state.sync.refused.sumOf { it.items.size }
+                            if (unsent > 0) confirmSignOut = unsent else onSignOut()
+                        },
+                        onBack = ::pop,
+                    )
                     "business" -> BusinessEditor(
                         company = jobsVm.companyProfile,
                         editor = editor,
@@ -266,6 +277,11 @@ fun MainScreen(
                         title = state.company?.name ?: membership.companyName,
                         subtitle = "${membership.displayName} · ${membership.role.label()}",
                         demo = membership.isDemo,
+                        action = {
+                            IconButton(onClick = { push("settings:me") }) {
+                                KodIcon(KodIcons.Settings, contentDescription = stringResource(Res.string.action_settings))
+                            }
+                        },
                         indicator = { SyncIndicator(state.live, state.sync, onOpenRefused = { showRefused = true }) },
                     )
                     SyncBanner(state.live, state.sync, onOpenRefused = { showRefused = true })
@@ -278,7 +294,7 @@ fun MainScreen(
             snackbarHost = { SnackbarHost(snackbar) },
             floatingActionButton = {
                 when {
-                    isOwner && tab == Tab.Jobs -> Fab(stringResource(Res.string.fab_new_job)) { push("job:new") }
+                    isOwner && tab == Tab.Jobs && !mapSheetOpen -> Fab(stringResource(Res.string.fab_new_job)) { push("job:new") }
                     isOwner && tab == Tab.Clients -> Fab(stringResource(Res.string.fab_new_client)) { push("client:new") }
                     else -> Unit
                 }
@@ -294,6 +310,7 @@ fun MainScreen(
                     onSetStatus = jobsVm::setStatus,
                     onRetry = jobsVm::refresh,
                     onNewJob = { push("job:new") },
+                    onMapSheetChange = { mapSheetOpen = it },
                 )
                 Tab.Clients -> ClientsScreen(state, padding) { push("client:${it.id}") }
                 Tab.Team -> TeamScreen(
@@ -306,10 +323,6 @@ fun MainScreen(
                     onDismissInvite = onDismissInvite,
                     onOpenBusiness = { push("business:me") },
                     onSwitchDemo = { onSwitchDemo(state.sync.waiting + state.sync.refused.sumOf { it.items.size }) },
-                    onSignOut = {
-                        val unsent = state.sync.waiting + state.sync.refused.sumOf { it.items.size }
-                        if (unsent > 0) confirmSignOut = unsent else onSignOut()
-                    },
                 )
             }
         }

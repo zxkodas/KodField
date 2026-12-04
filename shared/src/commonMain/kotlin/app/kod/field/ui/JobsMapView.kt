@@ -1,6 +1,25 @@
 package app.kod.field.ui
 
 import app.kod.field.ui.components.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.ZeroCornerSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.style.TextOverflow
+import app.kod.field.map.MapPin
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +61,10 @@ import kotlin.time.Clock
 
 /** Today's jobs on a map. Jobs whose client has no pin are listed under it. */
 @Composable
-fun JobsMapView(state: JobsState, isOwner: Boolean, contentPadding: PaddingValues, onOpenJob: (Job) -> Unit) {
+fun JobsMapView(state: JobsState, isOwner: Boolean, contentPadding: PaddingValues,
+    onOpenJob: (Job) -> Unit,
+    onSheetChange: (Boolean) -> Unit = {},
+) {
     val zone = remember { TimeZone.currentSystemDefault() }
     val today = Clock.System.todayIn(zone)
     val (pins, unplaced) = remember(state.jobs, state.clients, state.members) { MapPins.forDay(state, today, zone) }
@@ -50,6 +72,9 @@ fun JobsMapView(state: JobsState, isOwner: Boolean, contentPadding: PaddingValue
     var showUnplaced by rememberSaveable { mutableStateOf(false) }
     val selected = pins.firstOrNull { it.jobId == selectedId }
     val uriHandler = LocalUriHandler.current
+    val sheetOpen = selected != null
+    LaunchedEffect(sheetOpen) { onSheetChange(sheetOpen) }
+    DisposableEffect(Unit) { onDispose { onSheetChange(false) } }
 
     Column(Modifier.fillMaxSize().padding(contentPadding)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -59,30 +84,74 @@ fun JobsMapView(state: JobsState, isOwner: Boolean, contentPadding: PaddingValue
                     Text(stringResource(Res.string.map_no_jobs), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            if (selected != null) {
-                KodCard(Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 88.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(selected.window, style = KodTheme.type.time, modifier = Modifier.weight(1f))
-                            StatusChip(selected.status)
-                        }
-                        Text(selected.title, style = MaterialTheme.typography.titleMedium)
-                        Text(selected.clientName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (isOwner) {
+            val shown = remember { mutableStateOf<MapPin?>(null) }
+            if (selected != null) shown.value = selected
+            SheetHost(
+                visible = selected != null,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                shown.value?.let { pin ->
+                    var dragged by remember { mutableStateOf(0f) }
+                    Surface(
+                        color = KodTheme.card,
+                        shape = MaterialTheme.shapes.extraLarge.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize),
+                        shadowElevation = 6.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .draggable(
+                                orientation = Orientation.Vertical,
+                                state = rememberDraggableState { dragged += it },
+                                onDragStarted = { dragged = 0f },
+                                onDragStopped = { velocity -> if (dragged > 80f || velocity > 600f) selectedId = null },
+                            ),
+                    ) {
+                        Column(
+                            Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Box(
+                                Modifier
+                                    .align(Alignment.CenterHorizontally)
+                                    .padding(bottom = 8.dp)
+                                    .size(width = 32.dp, height = 4.dp)
+                                    .background(MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(2.dp)),
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(pin.window, style = KodTheme.type.time, modifier = Modifier.weight(1f))
+                                StatusChip(pin.status)
+                            }
+                            Text(pin.title, style = MaterialTheme.typography.titleMedium)
+                            val line = if (isOwner) {
+                                pin.clientName + " · " + (pin.workerName ?: stringResource(Res.string.job_unassigned))
+                            } else {
+                                pin.clientName
+                            }
                             Text(
-                                selected.workerName ?: stringResource(Res.string.job_unassigned),
+                                line,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                            PrimaryButton(stringResource(Res.string.map_open_job), busy = false, modifier = Modifier, onClick = { state.job(selected.jobId)?.let(onOpenJob) })
-                            SecondaryButton(stringResource(Res.string.map_navigate), icon = KodIcons.Directions, onClick = {
-                                try {
-                                    uriHandler.openUri(ContactLinks.navigate(selected.position.latitude, selected.position.longitude))
-                                } catch (_: Exception) {
-                                }
-                            })
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                                SecondaryButton(
+                                    stringResource(Res.string.map_navigate),
+                                    icon = KodIcons.Directions,
+                                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                                    onClick = {
+                                        try {
+                                            uriHandler.openUri(ContactLinks.navigate(pin.position.latitude, pin.position.longitude))
+                                        } catch (_: Exception) {
+                                        }
+                                    },
+                                )
+                                PrimaryButton(
+                                    stringResource(Res.string.map_open_job),
+                                    busy = false,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { state.job(pin.jobId)?.let(onOpenJob) },
+                                )
+                            }
                         }
                     }
                 }
@@ -109,4 +178,15 @@ fun JobsMapView(state: JobsState, isOwner: Boolean, contentPadding: PaddingValue
             }
         }
     }
+}
+
+/** Slides [content] up from the bottom edge and back down. A plain function, so it isn't inside a Column's scope. */
+@Composable
+private fun SheetHost(visible: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = slideInVertically(tween(250)) { it } + fadeIn(tween(250)),
+        exit = slideOutVertically(tween(200)) { it } + fadeOut(tween(200)),
+    ) { content() }
 }

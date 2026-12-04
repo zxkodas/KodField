@@ -61,6 +61,7 @@ fun JobsScreen(
     onSetStatus: (Job, JobStatus) -> Unit,
     onRetry: () -> Unit,
     onNewJob: () -> Unit,
+    onMapSheetChange: (Boolean) -> Unit = {},
 ) {
     if (!mapsAvailable) {
         JobsList(state, role, userId, contentPadding, onOpenJob, onSetStatus, onRetry, onNewJob)
@@ -84,7 +85,7 @@ fun JobsScreen(
         }
         val below = PaddingValues(bottom = contentPadding.calculateBottomPadding())
         if (showMap) {
-            JobsMapView(state, isOwner = role == Role.Owner, contentPadding = below, onOpenJob = onOpenJob)
+            JobsMapView(state, isOwner = role == Role.Owner, contentPadding = below, onOpenJob = onOpenJob, onSheetChange = onMapSheetChange)
         } else {
             JobsList(state, role, userId, below, onOpenJob, onSetStatus, onRetry, onNewJob)
         }

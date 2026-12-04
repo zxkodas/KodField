@@ -48,7 +48,7 @@ private fun demoEndLabel(expiresAt: String): String {
     return Schedule.dayLabel(date, Clock.System.todayIn(zone)).get()
 }
 
-/** The team, inviting workers (owners), and signing out. */
+/** The team, inviting workers (owners), . */
 @Composable
 fun TeamScreen(
     membership: Membership,
@@ -59,7 +59,6 @@ fun TeamScreen(
     onCreateInvite: () -> Unit,
     onDismissInvite: () -> Unit,
     onOpenBusiness: () -> Unit,
-    onSignOut: () -> Unit,
     onSwitchDemo: () -> Unit,
 ) {
     val isOwner = membership.role == Role.Owner
@@ -127,11 +126,6 @@ fun TeamScreen(
             SecondaryButton(stringResource(Res.string.team_business_details), modifier = Modifier.fillMaxWidth(), icon = KodIcons.Business, onClick = onOpenBusiness)
         }
         FormMessage(form)
-        QuietButton(
-            stringResource(if (demo) Res.string.action_leave_demo else Res.string.action_sign_out),
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onSignOut,
-        )
     }
 
     if (newInviteCode != null) {

@@ -51,6 +51,8 @@ object KodIcons {
     val Quote = Res.drawable.ic_request_quote
     val Checklist = Res.drawable.ic_checklist
     val NotificationsOff = Res.drawable.ic_notifications_off
+    val Settings = Res.drawable.ic_settings
+    val Brand = Res.drawable.ic_brand
 }
 
 /**

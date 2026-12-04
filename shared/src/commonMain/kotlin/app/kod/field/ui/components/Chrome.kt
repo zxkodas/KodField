@@ -1,6 +1,7 @@
 package app.kod.field.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,9 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -40,6 +44,7 @@ fun AppHeader(
     subtitle: String,
     demo: Boolean,
     modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
     indicator: @Composable () -> Unit,
 ) {
     // The title gets the full width and one line, so a longer indicator ("Sin conexión") never
@@ -51,7 +56,10 @@ fun AppHeader(
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            action?.invoke()
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.weight(1f),
@@ -120,9 +128,34 @@ fun TopBar(
     }
 }
 
-/** A full-screen form with a top bar, used by the editors. */
+/**
+ * A full-screen form with a top bar, used by the editors. [bottomBar] pins the screen's main action
+ * under the scrolling form, above the navigation bar and the keyboard.
+ */
 @Composable
-fun EditorPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun EditorPage(
+    title: String,
+    onBack: () -> Unit,
+    bottomBar: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (bottomBar != null) {
+        Surface(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().imePadding()) {
+                TopBar(title = title, onBack = onBack)
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    FormPage(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), content = content)
+                }
+                Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.widthIn(max = 480.dp).fillMaxWidth()) { bottomBar() }
+                    }
+                }
+            }
+        }
+        return
+    }
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             TopBar(title = title, onBack = onBack)

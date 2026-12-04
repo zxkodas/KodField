@@ -1,5 +1,6 @@
 package app.kod.field
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,7 +29,12 @@ import app.kod.field.ui.SetupScreen
 
 @Composable
 fun App() {
-    KodFieldTheme {
+    val dark = when (AppSettings.theme) {
+        ThemeChoice.System -> isSystemInDarkTheme()
+        ThemeChoice.Light -> false
+        ThemeChoice.Dark -> true
+    }
+    KodFieldTheme(dark = dark) {
         Surface(modifier = Modifier.fillMaxSize()) {
             if (Backend.isConfigured) AccountFlow() else NotConfigured()
         }
