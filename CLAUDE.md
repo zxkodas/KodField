@@ -7,15 +7,26 @@ milestone you're working on.
 
 ## Where it stands
 
-- Done and pushed: M0–M5. M5 (quotes, business details and PDF quotes/job reports) is the
-  "M5:" commit.
-- Live database: all migrations through `20261205000000_quotes_reports.sql`.
-- Demo data to keep: business "Clima Sur Demo" with a logo, client "Test client (M3)", finished
-  jobs "Test: AC service (M3)" (quotes Q-0001 sent, Q-0002 with 25 items, Q-0003 with long
-  text) and "Test: Offline service (M4)", cancelled job "Test: Refused change" (owner Agustin,
-  worker Walter). A stray business "YKEC-Q343" exists; ask before deleting it.
-- Next: M6.
-- Tested on two devices: a queued change the server refuses, and real airplane mode (emulator).
+- Done and pushed: M0–M6. M6 is the "M6:" commit plus two fixes (pgTAP test, service_role grants).
+- Live database: all migrations through `20261206100000_push_service_role.sql`. Edge Function `push` is deployed.
+- Demo data to keep: business "Clima Sur Demo" with a logo, client "Test client (M3)" (now has a map
+  pin), finished jobs "Test: AC service (M3)" (quotes Q-0001 sent, Q-0002 with 25 items, Q-0003 with
+  long text), "Test: Offline service (M4)" and "Test: Push (M6)", cancelled job "Test: Refused
+  change" (owner Agustin, worker Walter). A stray business "YKEC-Q343" exists; ask before deleting it.
+- M6 setup that lives outside the repo: Firebase project "kod-field" (keys in `local.properties`
+  as `firebase.*`, push is off without them), Edge Function secrets `PUSH_WEBHOOK_SECRET` and
+  `FCM_SERVICE_ACCOUNT`, vault entries `push_url` and `push_secret`, GitHub Pages from `web/`
+  (repo variables `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`), and the Supabase Site URL set to
+  the confirmed page. The webhook secret is also in `C:UsersAgustinsecrets`.
+- The map uses the MapLibre Android SDK directly (not maplibre-compose). iOS has map, geocoding and
+  push stubs until M8.
+- M6 phone test done on the Moto: upgrade over M5, notification prompt, assigned push (app swiped
+  away, tap opens the job), done push to the owner, geocoding, map pin and card, Navigate,
+  tracking page live over broadcast, new tracking link, share sheet, offline share and map.
+  Not tested: the sign-up confirmation page (step 9), a nonsense address ("Couldn't place"), a
+  status change made offline, and pins shown with a tiny label glitch worth a look.
+- Next: M7.
+- Tested on two devices earlier: a queued change the server refuses, and real airplane mode (emulator).
 
 Update this section when a milestone is pushed.
 
@@ -56,7 +67,7 @@ Update this section when a milestone is pushed.
     copy, lanes, error sorting, refused groups, clock). Unit-tested in `commonTest`.
   - `jobs/JobsViewModel.kt`: reads Room + queue; on-site actions are queued, job and client forms
     are online-only.
-  - `ui/MainScreen.kt`: back stack of routes (`detail:`, `sign:`, `job:`, `client:`).
+  - `ui/MainScreen.kt`: back stack of routes (`detail:`, `sign:`, `job:`, `client:`, `pin:`).
 - Server rules: status only moves forward (done and cancelled are final, only owners cancel);
   ticks and signatures carry the time they were made and the newest wins; photo and checklist ids
   are made on the phone, so every queued call is safe to repeat. Errors are stable keys mapped in
