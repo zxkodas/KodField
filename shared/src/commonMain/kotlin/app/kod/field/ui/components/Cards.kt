@@ -1,5 +1,6 @@
 package app.kod.field.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ fun KodCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     contentPadding: Boolean = true,
+    border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val inner: @Composable () -> Unit = {
@@ -49,6 +51,7 @@ fun KodCard(
                 color = KodTheme.card,
                 shape = MaterialTheme.shapes.medium,
                 shadowElevation = elevation,
+                border = border,
                 modifier = cardModifier,
                 content = inner,
             )
@@ -57,6 +60,7 @@ fun KodCard(
                 color = KodTheme.card,
                 shape = MaterialTheme.shapes.medium,
                 shadowElevation = elevation,
+                border = border,
                 modifier = cardModifier,
                 content = inner,
             )
@@ -67,8 +71,8 @@ fun KodCard(
 /**
  * A job in a list. Row 1: time window and status. Row 2: title. Row 3: [subtitle] ("Client ·
  * Technician"), with [progress] ("2/4") after it. [note] is an extra small line, such as "Waiting
- * to sync". Done and cancelled jobs are dimmed so the open work stands out. [footer] holds an
- * action button when the list offers one.
+ * to sync". Done and cancelled jobs are dimmed so the open work stands out. [current] marks the
+ * worker's job of the moment: primary outline, large time, and the only card with a [footer].
  */
 @Composable
 fun JobCard(
@@ -80,13 +84,18 @@ fun JobCard(
     modifier: Modifier = Modifier,
     progress: String? = null,
     note: String? = null,
+    current: Boolean = false,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    KodCard(modifier = modifier.padding(horizontal = 16.dp, vertical = 5.dp), onClick = onClick) {
+    KodCard(
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 5.dp),
+        onClick = onClick,
+        border = if (current) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+    ) {
         val dim = if (status.isFinal) Modifier.alpha(0.65f) else Modifier
         Column(dim, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(time, style = KodTheme.type.time, modifier = Modifier.weight(1f))
+                Text(time, style = if (current) KodTheme.type.timeLarge else KodTheme.type.time, modifier = Modifier.weight(1f))
                 StatusChip(status)
             }
             Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -96,7 +105,7 @@ fun JobCard(
                     line,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

@@ -2,6 +2,10 @@ package app.kod.field.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalUriHandler
+import app.kod.field.jobs.ContactLinks
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -172,13 +176,16 @@ private fun JobsList(
             }
         }
 
+        // The worker's list moves one job forward at a time: only the current job gets buttons.
+        val current = if (isOwner) null else Schedule.currentJob(state.jobs, today, zone)
         sections.forEach { section ->
             item(key = "day-${section.date}") {
-                SectionHeader(Schedule.dayLabel(section.date, today).get())
+                SectionHeader(Schedule.dayHeader(section.date, today).get())
             }
+            // Before the first job the line sits at the top: the day hasn't started yet.
             val nowAt = if (section.date == today && filter == null) Schedule.nowIndex(section.jobs, now) else -1
             section.jobs.forEachIndexed { index, job ->
-                if (index == nowAt && index > 0) {
+                if (index == nowAt) {
                     item(key = "now-${section.date}") { NowDivider(Schedule.time(now.toLocalDateTime(zone).time)) }
                 }
                 item(key = job.id) {
@@ -187,6 +194,7 @@ private fun JobsList(
                         state = state,
                         zone = zone,
                         isOwner = isOwner,
+                        isCurrent = job.id == current?.id,
                         nextStep = job.status.next?.takeIf { JobRules.canChangeStatus(role, userId, job, it) },
                         onClick = { onOpenJob(job) },
                         onSetStatus = { onSetStatus(job, it) },
@@ -206,30 +214,53 @@ private fun JobRow(
     state: JobsState,
     zone: TimeZone,
     isOwner: Boolean,
+    isCurrent: Boolean,
     nextStep: JobStatus?,
     onClick: () -> Unit,
     onSetStatus: (JobStatus) -> Unit,
 ) {
     val client = state.client(job.clientId)
-    val place = listOfNotNull(client?.name, client?.address).joinToString(" · ")
-    val who = if (isOwner) state.member(job.assignedTo)?.displayName ?: stringResource(Res.string.job_unassigned) else client?.phone
+    // Owners scan for who is where: client and technician. Workers need the place.
+    val subtitle = if (isOwner) {
+        listOfNotNull(client?.name, state.member(job.assignedTo)?.displayName ?: stringResource(Res.string.job_unassigned))
+    } else {
+        listOfNotNull(client?.name, client?.address)
+    }.joinToString(" · ")
     val needsCheck = nextStep == JobStatus.Done && !Checklist.isComplete(state.checklistOf(job.id))
+    val uriHandler = LocalUriHandler.current
+    val position = client?.position
+    val directions = if (position != null) ContactLinks.navigate(position.latitude, position.longitude) else ContactLinks.map(client?.address)
     JobCard(
         time = Schedule.timeWindow(job.start, job.end, zone),
         title = job.title,
         status = job.status,
-        subtitle = if (isOwner) listOfNotNull(place.takeIf { it.isNotEmpty() }, who).joinToString(" · ") else place,
+        subtitle = subtitle,
         onClick = onClick,
+        current = isCurrent,
         progress = Checklist.progress(state.checklistOf(job.id))?.let { stringResource(Res.string.job_card_checklist, it) },
         note = if (job.id in state.waitingJobs) stringResource(Res.string.job_card_waiting) else null,
-        footer = if (nextStep != null && !isOwner) {
+        footer = if (isCurrent && nextStep != null) {
             {
-                // Finishing with unticked steps goes through the detail page, which asks first.
-                PrimaryButton(
-                    text = stringResource(nextStep.actionLabel),
-                    busy = false,
-                    onClick = { if (needsCheck) onClick() else onSetStatus(nextStep) },
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    directions?.let {
+                        SecondaryButton(stringResource(Res.string.job_card_directions), Modifier.weight(1f).heightIn(min = 52.dp)) {
+                            try {
+                                uriHandler.openUri(it)
+                            } catch (_: Exception) {
+                                // No app can open the link; staying on the list is all we can do.
+                            }
+                        }
+                    }
+                    // Finishing with unticked steps goes through the detail page, which asks first.
+                    PrimaryButton(
+                        text = stringResource(nextStep.actionLabel),
+                        busy = false,
+                        // Wider than directions: it's the main action and its label is longer
+                        // ("Terminar el trabajo").
+                        modifier = Modifier.weight(1.5f),
+                        onClick = { if (needsCheck) onClick() else onSetStatus(nextStep) },
+                    )
+                }
             }
         } else null,
     )

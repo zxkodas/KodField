@@ -95,7 +95,7 @@ fun PhotosSection(
         SectionHeader(stringResource(if (kind == PhotoKind.Before) Res.string.photos_before else Res.string.photos_after))
         KodCard(Modifier.padding(horizontal = 16.dp), contentPadding = false) {
             if (list.isEmpty() && uploading == 0) {
-                EmptyState(stringResource(Res.string.photos_empty))
+                EmptyState(stringResource(Res.string.photos_empty), compact = true)
             } else {
                 // Three to a row, square; the last row is padded so the cells keep their size.
                 val cells: List<Photo?> = list + List(uploading) { null }
@@ -266,6 +266,7 @@ fun SignatureSection(signature: Signature?, signedAt: String?, canSign: Boolean,
             EmptyState(
                 title = stringResource(Res.string.signature_empty),
                 actionLabel = stringResource(Res.string.signature_get),
+                compact = true,
                 onAction = onSign,
             )
         }

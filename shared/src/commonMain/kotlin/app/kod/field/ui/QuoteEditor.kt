@@ -172,9 +172,12 @@ fun QuoteEditor(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val quantity = Quantity.parse(item.quantity)
                         val price = Money.parse(item.unitPrice)
-                        val amount = if (quantity != null && price != null) Money.format(QuoteMath.amount(quantity, price), currency) else "—"
+                        val amount = if (quantity != null && price != null) Money.format(QuoteMath.amount(quantity, price), currency) else "-"
                         Text(amount, style = KodTheme.type.time, modifier = Modifier.weight(1f))
-                        QuietButton(stringResource(Res.string.checklist_remove)) { update { f -> f.copy(items = f.items.filter { it.key != item.key }) } }
+                        // A quote always keeps one item to fill in.
+                        if (form.items.size > 1) {
+                            QuietButton(stringResource(Res.string.checklist_remove)) { update { f -> f.copy(items = f.items.filter { it.key != item.key }) } }
+                        }
                     }
                 }
             }

@@ -361,8 +361,8 @@ private fun QuotesSection(quotes: QuotesState, onOpen: (String?) -> Unit, onRetr
             KodCard(Gutter, contentPadding = false) {
                 EmptyState(
                     title = stringResource(Res.string.quotes_empty),
-                    body = stringResource(Res.string.quotes_empty_body),
                     actionLabel = stringResource(Res.string.quotes_new),
+                    compact = true,
                     onAction = { onOpen(null) },
                 )
             }
@@ -413,7 +413,7 @@ private fun ChecklistSection(
         if (items.isEmpty()) {
             EmptyState(
                 title = stringResource(Res.string.checklist_empty),
-                body = stringResource(Res.string.checklist_empty_body),
+                compact = true,
             )
         }
         items.forEach { item ->

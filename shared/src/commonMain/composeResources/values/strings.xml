@@ -166,6 +166,7 @@
 
     <!-- Dates -->
     <string name="day_today">Today</string>
+    <string name="day_header">%1$s, %2$s</string>
     <string name="now_line">Now %1$s</string>
     <string name="day_tomorrow">Tomorrow</string>
     <string name="day_yesterday">Yesterday</string>
@@ -247,8 +248,9 @@
     <string name="jobs_empty_no_clients">Add your first client in the Clients tab, then create a job for them here.</string>
     <string name="jobs_empty_owner">No jobs yet. Tap New job to schedule one.</string>
     <string name="jobs_empty_worker">No jobs assigned to you yet. New ones appear here as soon as they're assigned.</string>
-    <string name="job_card_checklist">Checklist %1$s</string>
+    <string name="job_card_checklist">%1$s</string>
     <string name="job_card_waiting">Saved on this phone · waiting to sync</string>
+    <string name="job_card_directions">Directions</string>
     <string name="job_unassigned">Unassigned</string>
 
     <!-- Main screen -->
@@ -286,9 +288,7 @@
     <string name="detail_address">Address</string>
     <string name="detail_phone">Phone</string>
     <string name="quotes_empty">No quotes yet</string>
-    <string name="quotes_empty_body">Create one to give the client a price.</string>
     <string name="checklist_empty">No steps yet</string>
-    <string name="checklist_empty_body">Add steps below so the worker can tick them off.</string>
     <string name="photos_empty">No photos yet</string>
     <string name="signature_empty">Not signed yet</string>
     <string name="finish_dialog_title">Finish with steps left?</string>
@@ -323,7 +323,7 @@
     <string name="photos_before">Before photos</string>
     <string name="photos_after">After photos</string>
     <string name="photo_take">Take photo</string>
-    <string name="photo_gallery">From gallery</string>
+    <string name="photo_gallery">Gallery</string>
     <string name="photo_waiting">Waiting</string>
     <string name="photo_delete_title">Delete this photo?</string>
     <string name="photo_delete_body">It's removed for everyone. This can't be undone.</string>
@@ -409,7 +409,7 @@
     <string name="auth_demo_hint">A sample business, just for you. No account needed.</string>
     <string name="demo_chip">Demo</string>
     <string name="demo_card_title">Demo business</string>
-    <string name="demo_expires">Deleted on %1$s</string>
+    <string name="demo_expires">Demo ends on %1$s</string>
     <string name="demo_switch_worker">Switch to worker view</string>
     <string name="demo_switch_owner">Switch to owner view</string>
     <string name="demo_invites_off">Invites are off in the demo.</string>

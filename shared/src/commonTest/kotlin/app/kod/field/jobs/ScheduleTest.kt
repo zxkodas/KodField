@@ -74,6 +74,34 @@ class ScheduleTest {
     }
 
     @Test
+    fun currentJobPrefersInProgressThenOnTheWayThenTheNextScheduled() {
+        val past = job("yesterday", "2026-12-02T12:00:00Z")
+        val next = job("next", "2026-12-03T15:00:00Z")
+        val later = job("later", "2026-12-03T18:00:00Z")
+        val onTheWay = job("on-the-way", "2026-12-03T19:00:00Z", JobStatus.OnTheWay)
+        val inProgress = job("in-progress", "2026-12-03T20:00:00Z", JobStatus.InProgress)
+        val done = job("done", "2026-12-03T11:00:00Z", JobStatus.Done)
+
+        assertEquals(inProgress, Schedule.currentJob(listOf(past, later, next, onTheWay, inProgress, done), today, zone))
+        assertEquals(onTheWay, Schedule.currentJob(listOf(past, later, next, onTheWay, done), today, zone))
+        assertEquals(next, Schedule.currentJob(listOf(past, later, next, done), today, zone))
+        assertEquals(null, Schedule.currentJob(listOf(past, done), today, zone))
+    }
+
+    @Test
+    fun dayHeadersAddTheDateToNamedDays() {
+        assertEquals(
+            UiText(
+                Res.string.day_header,
+                UiText(Res.string.day_today),
+                UiText(Res.string.date_short, UiText(Res.string.weekday_thu), 3, UiText(Res.string.month_dec)),
+            ),
+            Schedule.dayHeader(today, today),
+        )
+        assertEquals(Schedule.dayLabel(LocalDate(2026, 12, 9), today), Schedule.dayHeader(LocalDate(2026, 12, 9), today))
+    }
+
+    @Test
     fun longDates() {
         assertEquals(
             UiText(Res.string.date_long, 3, UiText(Res.string.month_dec), 2026),

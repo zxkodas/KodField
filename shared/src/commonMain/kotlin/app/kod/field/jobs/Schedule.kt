@@ -40,6 +40,17 @@ object Schedule {
      */
     fun nowIndex(jobs: List<Job>, now: Instant): Int = jobs.count { it.start <= now }
 
+    /**
+     * The job a worker should move forward now: the one in progress, else the one they're on the
+     * way to, else the soonest scheduled job from today on. Null when nothing is open.
+     */
+    fun currentJob(jobs: List<Job>, today: LocalDate, zone: TimeZone): Job? {
+        val byStart = jobs.sortedBy { it.start }
+        return byStart.firstOrNull { it.status == JobStatus.InProgress }
+            ?: byStart.firstOrNull { it.status == JobStatus.OnTheWay }
+            ?: byStart.firstOrNull { it.status == JobStatus.Scheduled && it.start.toLocalDateTime(zone).date >= today }
+    }
+
     fun countsByStatus(jobs: List<Job>): Map<JobStatus, Int> =
         JobStatus.entries.associateWith { status -> jobs.count { it.status == status } }
 
@@ -53,6 +64,17 @@ object Schedule {
         } else {
             UiText(Res.string.date_short, weekday(date.dayOfWeek), date.day, month(date.month))
         }
+    }
+
+    /**
+     * A list's day header: "Today, Thu 3 Dec" for the three named days (so the date is always
+     * visible), otherwise the same as [dayLabel].
+     */
+    fun dayHeader(date: LocalDate, today: LocalDate): UiText {
+        val label = dayLabel(date, today)
+        val named = date in today.minus(1, DateTimeUnit.DAY)..today.plus(1, DateTimeUnit.DAY)
+        if (!named) return label
+        return UiText(Res.string.day_header, label, UiText(Res.string.date_short, weekday(date.dayOfWeek), date.day, month(date.month)))
     }
 
     /** "09:00–11:30". */

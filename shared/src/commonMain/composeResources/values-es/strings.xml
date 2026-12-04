@@ -168,6 +168,7 @@
 
     <!-- Fechas -->
     <string name="day_today">Hoy</string>
+    <string name="day_header">%1$s, %2$s</string>
     <string name="now_line">Ahora %1$s</string>
     <string name="day_tomorrow">Mañana</string>
     <string name="day_yesterday">Ayer</string>
@@ -249,8 +250,9 @@
     <string name="jobs_empty_no_clients">Agregá tu primer cliente en la pestaña Clientes y después creá un trabajo para él acá.</string>
     <string name="jobs_empty_owner">Todavía no hay trabajos. Tocá Nuevo trabajo para programar uno.</string>
     <string name="jobs_empty_worker">Todavía no tenés trabajos asignados. Los nuevos aparecen acá apenas te los asignen.</string>
-    <string name="job_card_checklist">Lista %1$s</string>
+    <string name="job_card_checklist">%1$s</string>
     <string name="job_card_waiting">Guardado en este teléfono · falta sincronizar</string>
+    <string name="job_card_directions">Cómo llegar</string>
     <string name="job_unassigned">Sin asignar</string>
 
     <!-- Pantalla principal -->
@@ -288,9 +290,7 @@
     <string name="detail_address">Dirección</string>
     <string name="detail_phone">Teléfono</string>
     <string name="quotes_empty">Todavía no hay presupuestos</string>
-    <string name="quotes_empty_body">Creá uno para pasarle el precio al cliente.</string>
     <string name="checklist_empty">Todavía no hay pasos</string>
-    <string name="checklist_empty_body">Agregá pasos abajo para que el técnico los tilde.</string>
     <string name="photos_empty">Todavía no hay fotos</string>
     <string name="signature_empty">Todavía sin firma</string>
     <string name="finish_dialog_title">¿Terminar con pasos pendientes?</string>
@@ -326,7 +326,7 @@
     <string name="photos_before">Fotos del antes</string>
     <string name="photos_after">Fotos del después</string>
     <string name="photo_take">Sacar foto</string>
-    <string name="photo_gallery">Desde la galería</string>
+    <string name="photo_gallery">Galería</string>
     <string name="photo_waiting">En espera</string>
     <string name="photo_delete_title">¿Eliminar esta foto?</string>
     <string name="photo_delete_body">Se elimina para todos. No se puede deshacer.</string>
@@ -411,7 +411,7 @@
     <string name="auth_demo_hint">Un negocio de ejemplo, solo para vos. No hace falta cuenta.</string>
     <string name="demo_chip">Demo</string>
     <string name="demo_card_title">Negocio de demostración</string>
-    <string name="demo_expires">Se borra el %1$s</string>
+    <string name="demo_expires">La demo termina el %1$s</string>
     <string name="demo_switch_worker">Pasar a la vista de técnico</string>
     <string name="demo_switch_owner">Pasar a la vista de dueño</string>
     <string name="demo_invites_off">En la demo no se mandan invitaciones.</string>

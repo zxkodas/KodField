@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -79,13 +80,12 @@ fun StatusTrack(status: JobStatus, modifier: Modifier = Modifier) {
             steps.forEachIndexed { index, step ->
                 Text(
                     stringResource(step.label),
-                    style = if (index == reached) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall,
+                    // Same style and alignment for all four, so the labels share one baseline; the
+                    // current step only gets heavier and darker.
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = if (index == reached) FontWeight.Bold else null,
                     color = if (index == reached) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = when (index) {
-                        0 -> TextAlign.Start
-                        steps.lastIndex -> TextAlign.End
-                        else -> TextAlign.Center
-                    },
+                    textAlign = TextAlign.Start,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),

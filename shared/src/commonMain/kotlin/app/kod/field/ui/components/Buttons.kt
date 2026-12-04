@@ -67,10 +67,18 @@ fun SecondaryButton(
     }
 }
 
-/** A low-weight action: "Retry", "Clear", "Show all". */
+/**
+ * A low-weight action: "Retry", "Clear", "Show all". Neutral, not blue: the accent is kept for the
+ * screen's one primary action and the present moment.
+ */
 @Composable
 fun QuietButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    TextButton(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 48.dp)) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 48.dp),
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+    ) {
         Text(text, textAlign = TextAlign.Center)
     }
 }

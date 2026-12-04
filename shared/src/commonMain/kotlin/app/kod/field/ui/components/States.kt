@@ -23,7 +23,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * An empty list: why it's empty ([title], optional [body]) and the one action that fills it.
- * Every list has one.
+ * Every list has one. [compact] is for a section inside a longer page (photos, quotes): one quiet
+ * line and the action, so an empty section doesn't take a screen's worth of space.
  */
 @Composable
 fun EmptyState(
@@ -31,14 +32,20 @@ fun EmptyState(
     modifier: Modifier = Modifier,
     body: String? = null,
     actionLabel: String? = null,
+    compact: Boolean = false,
     onAction: (() -> Unit)? = null,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = if (compact) 16.dp else 24.dp, vertical = if (compact) 12.dp else 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text(
+            title,
+            style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium,
+            color = if (compact) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
         if (body != null) {
             Text(
                 body,

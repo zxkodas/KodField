@@ -31,6 +31,22 @@ import app.kod.field.data.Membership
 import app.kod.field.data.Role
 import app.kod.field.resources.*
 import org.jetbrains.compose.resources.stringResource
+import app.kod.field.get
+import app.kod.field.jobs.Schedule
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/** "Fri 11 Dec" for the demo's end, in the phone's time zone (the raw value if it won't parse). */
+@Composable
+private fun demoEndLabel(expiresAt: String): String {
+    val zone = TimeZone.currentSystemDefault()
+    val date = runCatching { Instant.parse(expiresAt).toLocalDateTime(zone).date }.getOrNull()
+        ?: return expiresAt.take(10)
+    return Schedule.dayLabel(date, Clock.System.todayIn(zone)).get()
+}
 
 /** The team, inviting workers (owners), and signing out. */
 @Composable
@@ -56,7 +72,7 @@ fun TeamScreen(
                     Text(stringResource(Res.string.demo_card_title), style = MaterialTheme.typography.titleMedium)
                     membership.demoExpiresAt?.let {
                         Text(
-                            stringResource(Res.string.demo_expires, it.take(10)),
+                            stringResource(Res.string.demo_expires, demoEndLabel(it)),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
