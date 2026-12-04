@@ -64,11 +64,12 @@ Deno.serve(async (req) => {
     return reply(400, { error: "bad_body" });
   }
 
-  const { data: job } = await db
+  const { data: job, error: jobError } = await db
     .from("jobs")
     .select("id,title,scheduled_start,scheduled_end,company_id,assigned_to,status")
     .eq("id", input.job_id)
     .maybeSingle();
+  if (jobError) return reply(500, { error: "db_error", detail: jobError.message });
   if (!job) return reply(404, { error: "job_not_found" });
   const info = job as JobInfo;
 
