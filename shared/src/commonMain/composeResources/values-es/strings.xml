@@ -112,6 +112,7 @@
     <string name="sync_offline_waiting">Sin conexión · %1$d</string>
     <string name="sync_live">En vivo</string>
     <string name="sync_offline">Sin conexión</string>
+    <string name="refused_review">Revisar</string>
     <string name="refused_title">Cambios sin guardar</string>
     <string name="refused_body">El servidor no aceptó estos cambios hechos en este teléfono, así que quedaron afuera.</string>
     <string name="refused_not_saved">Sin guardar: %1$s</string>
@@ -241,7 +242,6 @@
     <!-- Lista de trabajos -->
     <string name="action_retry">Reintentar</string>
     <string name="action_go_back">Volver</string>
-    <string name="action_back">← Volver</string>
     <string name="jobs_list">Lista</string>
     <string name="jobs_map">Mapa</string>
     <string name="jobs_filter_all">Todos %1$d</string>

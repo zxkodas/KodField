@@ -18,12 +18,10 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,16 +43,17 @@ import app.kod.field.get
 import app.kod.field.resources.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import app.kod.field.jobs.JobsViewModel
 import app.kod.field.push.NotificationPermissionEffect
 import app.kod.field.push.OpenRequests
 import kotlin.uuid.Uuid
 
-private enum class Tab(val label: StringResource) {
-    Jobs(Res.string.tab_jobs),
-    Clients(Res.string.tab_clients),
-    Team(Res.string.tab_team),
+private enum class Tab(val label: StringResource, val icon: DrawableResource, val selectedIcon: DrawableResource) {
+    Jobs(Res.string.tab_jobs, KodIcons.Jobs, KodIcons.JobsFilled),
+    Clients(Res.string.tab_clients, KodIcons.Clients, KodIcons.ClientsFilled),
+    Team(Res.string.tab_team, KodIcons.Team, KodIcons.TeamFilled),
 }
 
 /**
@@ -262,30 +261,25 @@ fun MainScreen(
     screens.SaveableStateProvider("tabs") {
         Scaffold(
             topBar = {
-                Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-                    Header(
-                        company = state.company?.name ?: membership.companyName,
+                Column {
+                    AppHeader(
+                        title = state.company?.name ?: membership.companyName,
                         subtitle = "${membership.displayName} · ${membership.role.label()}",
                         demo = membership.isDemo,
                         indicator = { SyncIndicator(state.live, state.sync, onOpenRefused = { showRefused = true }) },
                     )
-                    PrimaryTabRow(selectedTabIndex = tabs.indexOf(tab)) {
-                        tabs.forEachIndexed { index, item ->
-                            Tab(
-                                selected = item == tab,
-                                onClick = { tabIndex = index },
-                                text = { Text(stringResource(item.label)) },
-                                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    SyncBanner(state.live, state.sync, onOpenRefused = { showRefused = true })
                 }
+            },
+            bottomBar = {
+                val navItems = tabs.map { NavItem(stringResource(it.label), it.icon, it.selectedIcon) }
+                KodNavigationBar(navItems, tabs.indexOf(tab), onSelect = { tabIndex = it })
             },
             snackbarHost = { SnackbarHost(snackbar) },
             floatingActionButton = {
                 when {
-                    isOwner && tab == Tab.Jobs -> ExtendedFloatingActionButton(onClick = { push("job:new") }) { Text(stringResource(Res.string.fab_new_job)) }
-                    isOwner && tab == Tab.Clients -> ExtendedFloatingActionButton(onClick = { push("client:new") }) { Text(stringResource(Res.string.fab_new_client)) }
+                    isOwner && tab == Tab.Jobs -> Fab(stringResource(Res.string.fab_new_job)) { push("job:new") }
+                    isOwner && tab == Tab.Clients -> Fab(stringResource(Res.string.fab_new_client)) { push("client:new") }
                     else -> Unit
                 }
             },
@@ -299,6 +293,7 @@ fun MainScreen(
                     onOpenJob = { push("detail:${it.id}") },
                     onSetStatus = jobsVm::setStatus,
                     onRetry = jobsVm::refresh,
+                    onNewJob = { push("job:new") },
                 )
                 Tab.Clients -> ClientsScreen(state, padding) { push("client:${it.id}") }
                 Tab.Team -> TeamScreen(
@@ -335,27 +330,15 @@ fun MainScreen(
     }
 }
 
+
 @Composable
-private fun Header(company: String, subtitle: String, demo: Boolean, indicator: @Composable () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(company, style = MaterialTheme.typography.titleLarge)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (demo) {
-            Text(
-                stringResource(Res.string.demo_chip),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier
-                    .padding(end = 8.dp)
-                    .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(50))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            )
-        }
-        indicator()
-    }
+private fun Fab(label: String, onClick: () -> Unit) {
+    ExtendedFloatingActionButton(
+        onClick = onClick,
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = MaterialTheme.shapes.large,
+        icon = { KodIcon(KodIcons.Add, contentDescription = null) },
+        text = { Text(label, style = MaterialTheme.typography.labelLarge) },
+    )
 }

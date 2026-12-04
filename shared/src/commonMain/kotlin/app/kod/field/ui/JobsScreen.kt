@@ -1,46 +1,33 @@
 package app.kod.field.ui
 
-import app.kod.field.ui.components.*
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kod.field.data.Role
 import app.kod.field.get
 import app.kod.field.resources.*
-import org.jetbrains.compose.resources.pluralStringResource
+import app.kod.field.ui.components.*
 import org.jetbrains.compose.resources.stringResource
 import app.kod.field.jobs.Checklist
 import app.kod.field.jobs.Job
@@ -49,8 +36,10 @@ import app.kod.field.jobs.JobStatus
 import app.kod.field.jobs.JobsState
 import app.kod.field.jobs.Schedule
 import app.kod.field.map.mapsAvailable
+import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
 /**
@@ -67,22 +56,33 @@ fun JobsScreen(
     onOpenJob: (Job) -> Unit,
     onSetStatus: (Job, JobStatus) -> Unit,
     onRetry: () -> Unit,
+    onNewJob: () -> Unit,
 ) {
     if (!mapsAvailable) {
-        JobsList(state, role, userId, contentPadding, onOpenJob, onSetStatus, onRetry)
+        JobsList(state, role, userId, contentPadding, onOpenJob, onSetStatus, onRetry, onNewJob)
         return
     }
     var showMap by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            SegmentedButton(selected = !showMap, onClick = { showMap = false }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text(stringResource(Res.string.jobs_list)) }
-            SegmentedButton(selected = showMap, onClick = { showMap = true }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text(stringResource(Res.string.jobs_map)) }
+            SegmentedButton(
+                selected = !showMap,
+                onClick = { showMap = false },
+                shape = SegmentedButtonDefaults.itemShape(0, 2),
+                icon = { KodIcon(KodIcons.List, contentDescription = null, modifier = Modifier.padding(0.dp)) },
+            ) { Text(stringResource(Res.string.jobs_list)) }
+            SegmentedButton(
+                selected = showMap,
+                onClick = { showMap = true },
+                shape = SegmentedButtonDefaults.itemShape(1, 2),
+                icon = { KodIcon(KodIcons.Map, contentDescription = null) },
+            ) { Text(stringResource(Res.string.jobs_map)) }
         }
         val below = PaddingValues(bottom = contentPadding.calculateBottomPadding())
         if (showMap) {
             JobsMapView(state, isOwner = role == Role.Owner, contentPadding = below, onOpenJob = onOpenJob)
         } else {
-            JobsList(state, role, userId, below, onOpenJob, onSetStatus, onRetry)
+            JobsList(state, role, userId, below, onOpenJob, onSetStatus, onRetry, onNewJob)
         }
     }
 }
@@ -96,9 +96,18 @@ private fun JobsList(
     onOpenJob: (Job) -> Unit,
     onSetStatus: (Job, JobStatus) -> Unit,
     onRetry: () -> Unit,
+    onNewJob: () -> Unit,
 ) {
     val zone = remember { TimeZone.currentSystemDefault() }
     val today = Clock.System.todayIn(zone)
+    // Refreshed every minute so the now line moves.
+    var now by remember { mutableStateOf(Clock.System.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            now = Clock.System.now()
+        }
+    }
     var filterKey by rememberSaveable { mutableStateOf<String?>(null) }
     val filter = filterKey?.let { JobStatus.fromKey(it) }
     val isOwner = role == Role.Owner
@@ -107,39 +116,27 @@ private fun JobsList(
 
     LazyColumn(
         contentPadding = PaddingValues(
-            top = contentPadding.calculateTopPadding() + 8.dp,
+            top = contentPadding.calculateTopPadding() + 4.dp,
             bottom = contentPadding.calculateBottomPadding() + 96.dp,
         ),
         modifier = Modifier.fillMaxSize(),
     ) {
         state.loadError?.let { error ->
-            item(key = "error") {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        error.message.get(),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = onRetry) { Text(stringResource(Res.string.action_retry)) }
-                }
-            }
+            item(key = "error") { ErrorState(error.message.get(), onRetry) }
         }
 
         if (isOwner && state.jobs.isNotEmpty()) {
             item(key = "filters") {
                 val counts = Schedule.countsByStatus(state.jobs)
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     item {
                         FilterChip(
                             selected = filter == null,
                             onClick = { filterKey = null },
+                            shape = MaterialTheme.shapes.small,
                             label = { Text(stringResource(Res.string.jobs_filter_all, state.jobs.size)) },
                         )
                     }
@@ -147,6 +144,7 @@ private fun JobsList(
                         FilterChip(
                             selected = filter == status,
                             onClick = { filterKey = if (filter == status) null else status.key },
+                            shape = MaterialTheme.shapes.small,
                             label = { Text(stringResource(Res.string.jobs_filter_status, stringResource(status.label), counts.getValue(status))) },
                         )
                     }
@@ -155,52 +153,55 @@ private fun JobsList(
         }
 
         if (state.loading && state.jobs.isEmpty()) {
-            item(key = "loading") {
-                Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            }
+            item(key = "loading") { LoadingState() }
         }
 
         if (!state.loading && state.loadError == null && sections.isEmpty()) {
             item(key = "empty") {
-                EmptyMessage(
-                    when {
+                val canCreate = isOwner && filter == null && state.clients.isNotEmpty()
+                EmptyState(
+                    title = when {
                         filter != null -> stringResource(filter.emptyLabel)
                         isOwner && state.clients.isEmpty() -> stringResource(Res.string.jobs_empty_no_clients)
                         isOwner -> stringResource(Res.string.jobs_empty_owner)
                         else -> stringResource(Res.string.jobs_empty_worker)
                     },
+                    actionLabel = if (canCreate) stringResource(Res.string.fab_new_job) else null,
+                    onAction = if (canCreate) onNewJob else null,
                 )
             }
         }
 
         sections.forEach { section ->
             item(key = "day-${section.date}") {
-                Text(
-                    Schedule.dayLabel(section.date, today).get(),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
-                )
+                SectionHeader(Schedule.dayLabel(section.date, today).get())
             }
-            items(section.jobs, key = { it.id }) { job ->
-                JobCard(
-                    job = job,
-                    state = state,
-                    zone = zone,
-                    isOwner = isOwner,
-                    nextStep = job.status.next?.takeIf { JobRules.canChangeStatus(role, userId, job, it) },
-                    onClick = { onOpenJob(job) },
-                    onSetStatus = { onSetStatus(job, it) },
-                )
+            val nowAt = if (section.date == today && filter == null) Schedule.nowIndex(section.jobs, now) else -1
+            section.jobs.forEachIndexed { index, job ->
+                if (index == nowAt && index > 0) {
+                    item(key = "now-${section.date}") { NowDivider(Schedule.time(now.toLocalDateTime(zone).time)) }
+                }
+                item(key = job.id) {
+                    JobRow(
+                        job = job,
+                        state = state,
+                        zone = zone,
+                        isOwner = isOwner,
+                        nextStep = job.status.next?.takeIf { JobRules.canChangeStatus(role, userId, job, it) },
+                        onClick = { onOpenJob(job) },
+                        onSetStatus = { onSetStatus(job, it) },
+                    )
+                }
+            }
+            if (nowAt == section.jobs.size && nowAt > 0) {
+                item(key = "now-${section.date}") { NowDivider(Schedule.time(now.toLocalDateTime(zone).time)) }
             }
         }
     }
 }
 
 @Composable
-private fun JobCard(
+private fun JobRow(
     job: Job,
     state: JobsState,
     zone: TimeZone,
@@ -210,77 +211,26 @@ private fun JobCard(
     onSetStatus: (JobStatus) -> Unit,
 ) {
     val client = state.client(job.clientId)
-    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), contentAlignment = Alignment.TopCenter) {
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-            modifier = Modifier
-                .widthIn(max = 640.dp)
-                .fillMaxWidth()
-                .clickable(onClick = onClick),
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        Schedule.timeWindow(job.start, job.end, zone),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Checklist.progress(state.checklistOf(job.id))?.let {
-                        Text(
-                            stringResource(Res.string.job_card_checklist, it),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(end = 8.dp),
-                        )
-                    }
-                    StatusChip(job.status)
-                }
-                Text(job.title, style = MaterialTheme.typography.titleMedium)
-                if (job.id in state.waitingJobs) {
-                    Text(
-                        stringResource(Res.string.job_card_waiting),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.tertiary,
-                    )
-                }
-                val place = listOfNotNull(client?.name, client?.address).joinToString(" · ")
-                if (place.isNotEmpty()) {
-                    Text(
-                        place,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (isOwner) {
-                    val worker = state.member(job.assignedTo)
-                    Text(
-                        worker?.displayName ?: stringResource(Res.string.job_unassigned),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (worker == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                    )
-                } else {
-                    client?.phone?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    job.description?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                if (nextStep != null && !isOwner) {
-                    // Finishing with unticked steps goes through the detail page, which asks first.
-                    val needsCheck = nextStep == JobStatus.Done && !Checklist.isComplete(state.checklistOf(job.id))
-                    Button(
-                        onClick = { if (needsCheck) onClick() else onSetStatus(nextStep) },
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    ) {
-                        Text(stringResource(nextStep.actionLabel))
-                    }
-                }
+    val place = listOfNotNull(client?.name, client?.address).joinToString(" · ")
+    val who = if (isOwner) state.member(job.assignedTo)?.displayName ?: stringResource(Res.string.job_unassigned) else client?.phone
+    val needsCheck = nextStep == JobStatus.Done && !Checklist.isComplete(state.checklistOf(job.id))
+    JobCard(
+        time = Schedule.timeWindow(job.start, job.end, zone),
+        title = job.title,
+        status = job.status,
+        subtitle = if (isOwner) listOfNotNull(place.takeIf { it.isNotEmpty() }, who).joinToString(" · ") else place,
+        onClick = onClick,
+        progress = Checklist.progress(state.checklistOf(job.id))?.let { stringResource(Res.string.job_card_checklist, it) },
+        note = if (job.id in state.waitingJobs) stringResource(Res.string.job_card_waiting) else null,
+        footer = if (nextStep != null && !isOwner) {
+            {
+                // Finishing with unticked steps goes through the detail page, which asks first.
+                PrimaryButton(
+                    text = stringResource(nextStep.actionLabel),
+                    busy = false,
+                    onClick = { if (needsCheck) onClick() else onSetStatus(nextStep) },
+                )
             }
-        }
-    }
+        } else null,
+    )
 }
-

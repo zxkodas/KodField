@@ -1,6 +1,14 @@
 package app.kod.field.map
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import app.kod.field.ui.KodTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -36,7 +44,6 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
-import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
@@ -49,8 +56,7 @@ actual val mapsAvailable: Boolean = true
 
 private const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 private const val SOURCE_ID = "jobs"
-private const val CIRCLES_ID = "jobs-circles"
-private const val LABELS_ID = "jobs-labels"
+private const val PINS_ID = "jobs-pins"
 private const val ATTRIBUTION = "© OpenFreeMap © OpenMapTiles Data from OpenStreetMap"
 
 /** One MapView tied to the screen's lifecycle. */
@@ -132,16 +138,54 @@ private fun NeedsInternetNote(modifier: Modifier) {
     )
 }
 
-private fun hex(color: Long): String = "#" + (color and 0xFFFFFF).toString(16).padStart(6, '0')
+/** What a pin looks like: status container and content colours, and the ring colour when selected. */
+private data class PinLook(val fill: Int, val text: Int, val ring: Int)
 
-private fun List<MapPin>.toFeatures(selected: String?): FeatureCollection =
+private fun pinKey(pin: MapPin, selected: Boolean, look: PinLook) = "pin:${pin.status.key}:${pin.window.substringBefore('–')}:$selected:${look.fill}"
+
+/**
+ * The pin is drawn into a bitmap (a rounded tag with the start time) instead of using a symbol
+ * layer's text, which needs the style's glyph server and rendered garbled.
+ */
+private fun pinBitmap(density: Float, time: String, look: PinLook, selected: Boolean): Bitmap {
+    val scale = if (selected) 1.2f else 1f
+    val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = look.text
+        textSize = 14f * density * scale
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        textAlign = Paint.Align.CENTER
+    }
+    val padX = 10f * density * scale
+    val height = 30f * density * scale
+    val ring = (if (selected) 3f else 2f) * density
+    val width = textPaint.measureText(time) + 2 * padX
+    val w = (width + 2 * ring).toInt()
+    val h = (height + 2 * ring).toInt()
+    val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val box = RectF(ring / 2, ring / 2, w - ring / 2, h - ring / 2)
+    val radius = 8f * density
+    canvas.drawRoundRect(box, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.fill })
+    canvas.drawRoundRect(
+        box, radius, radius,
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = look.ring
+            style = Paint.Style.STROKE
+            strokeWidth = ring
+        },
+    )
+    val baseline = h / 2f - (textPaint.descent() + textPaint.ascent()) / 2
+    canvas.drawText(time, w / 2f, baseline, textPaint)
+    return bitmap
+}
+
+private fun List<MapPin>.toFeatures(selected: String?, keyOf: (MapPin, Boolean) -> String): FeatureCollection =
     FeatureCollection.fromFeatures(
         map { pin ->
             Feature.fromGeometry(Point.fromLngLat(pin.position.longitude, pin.position.latitude)).also {
                 it.addStringProperty("id", pin.jobId)
-                it.addStringProperty("color", hex(MapPins.color(pin.status)))
-                it.addStringProperty("label", pin.window.substringBefore('–'))
-                it.addNumberProperty("radius", if (pin.jobId == selected) 13 else 9)
+                it.addStringProperty("icon", keyOf(pin, pin.jobId == selected))
+                it.addNumberProperty("order", if (pin.jobId == selected) 1 else 0)
             }
         },
     )
@@ -153,6 +197,12 @@ actual fun JobsMap(pins: List<MapPin>, selected: String?, onSelect: (String?) ->
     var failed by remember { mutableStateOf(false) }
     var fitted by remember { mutableStateOf(false) }
     val select by rememberUpdatedState(onSelect)
+    val density = LocalContext.current.resources.displayMetrics.density
+    val palette = KodTheme.status
+    val ring = MaterialTheme.colorScheme.surface.toArgb()
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    fun lookFor(pin: MapPin) = palette.of(pin.status).let { PinLook(it.container.toArgb(), it.content.toArgb(), ring) }
+    val keyFor = { pin: MapPin, sel: Boolean -> pinKey(pin, sel, lookFor(pin)) + dark }
 
     Box(modifier) {
         StyledMap(
@@ -161,27 +211,16 @@ actual fun JobsMap(pins: List<MapPin>, selected: String?, onSelect: (String?) ->
             onReady = { readyMap, readyStyle ->
                 readyStyle.addSource(GeoJsonSource(SOURCE_ID))
                 readyStyle.addLayer(
-                    CircleLayer(CIRCLES_ID, SOURCE_ID).withProperties(
-                        PropertyFactory.circleColor(Expression.toColor(Expression.get("color"))),
-                        PropertyFactory.circleRadius(Expression.get("radius")),
-                        PropertyFactory.circleStrokeColor("#FFFFFF"),
-                        PropertyFactory.circleStrokeWidth(2f),
-                    ),
-                )
-                readyStyle.addLayer(
-                    SymbolLayer(LABELS_ID, SOURCE_ID).withProperties(
-                        PropertyFactory.textField(Expression.get("label")),
-                        PropertyFactory.textFont(arrayOf("Noto Sans Regular")),
-                        PropertyFactory.textSize(12f),
-                        PropertyFactory.textOffset(arrayOf(0f, -1.8f)),
-                        PropertyFactory.textHaloColor("#FFFFFF"),
-                        PropertyFactory.textHaloWidth(1.5f),
-                        PropertyFactory.textAllowOverlap(true),
+                    SymbolLayer(PINS_ID, SOURCE_ID).withProperties(
+                        PropertyFactory.iconImage(Expression.get("icon")),
+                        PropertyFactory.iconAllowOverlap(true),
+                        PropertyFactory.iconIgnorePlacement(true),
+                        PropertyFactory.symbolSortKey(Expression.get("order")),
                     ),
                 )
                 readyMap.addOnMapClickListener { point ->
                     val screen = readyMap.projection.toScreenLocation(point)
-                    val hit = readyMap.queryRenderedFeatures(screen, CIRCLES_ID).firstOrNull()
+                    val hit = readyMap.queryRenderedFeatures(screen, PINS_ID).firstOrNull()
                     select(hit?.getStringProperty("id"))
                     true
                 }
@@ -189,10 +228,18 @@ actual fun JobsMap(pins: List<MapPin>, selected: String?, onSelect: (String?) ->
                 style = readyStyle
             },
         )
-        LaunchedEffect(map, style, pins, selected) {
+        LaunchedEffect(map, style, pins, selected, dark) {
             val readyMap = map ?: return@LaunchedEffect
             val readyStyle = style ?: return@LaunchedEffect
-            readyStyle.getSourceAs<GeoJsonSource>(SOURCE_ID)?.setGeoJson(pins.toFeatures(selected))
+            pins.forEach { pin ->
+                for (isSel in listOf(false, true)) {
+                    val key = keyFor(pin, isSel)
+                    if (readyStyle.getImage(key) == null) {
+                        readyStyle.addImage(key, pinBitmap(density, pin.window.substringBefore('–'), lookFor(pin), isSel))
+                    }
+                }
+            }
+            readyStyle.getSourceAs<GeoJsonSource>(SOURCE_ID)?.setGeoJson(pins.toFeatures(selected, keyFor))
             if (!fitted) {
                 fitted = true
                 val bounds = MapPins.bounds(pins)

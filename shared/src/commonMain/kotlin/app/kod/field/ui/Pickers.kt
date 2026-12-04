@@ -10,6 +10,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,7 +47,9 @@ fun <T> MenuField(
             readOnly = true,
             singleLine = true,
             label = { Text(label) },
-            trailingIcon = { Text("▾") },
+            shape = MaterialTheme.shapes.medium,
+            textStyle = MaterialTheme.typography.bodyLarge,
+            trailingIcon = { KodIcon(KodIcons.Dropdown, contentDescription = null) },
             supportingText = supportingText?.let { { Text(it) } },
             modifier = Modifier.fillMaxWidth(),
         )
@@ -76,6 +79,8 @@ fun DialogField(label: String, value: String, modifier: Modifier = Modifier, onC
             readOnly = true,
             singleLine = true,
             label = { Text(label) },
+            shape = MaterialTheme.shapes.medium,
+            textStyle = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.fillMaxWidth(),
         )
         Box(Modifier.matchParentSize().clickable(onClick = onClick))

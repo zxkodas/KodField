@@ -55,21 +55,18 @@ fun JobsMapView(state: JobsState, isOwner: Boolean, contentPadding: PaddingValue
         Box(Modifier.weight(1f).fillMaxWidth()) {
             JobsMap(pins, selectedId, { selectedId = it }, Modifier.fillMaxSize())
             if (pins.isEmpty()) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                    modifier = Modifier.align(Alignment.TopCenter).padding(16.dp),
-                ) {
-                    Text(stringResource(Res.string.map_no_jobs), modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                KodCard(Modifier.align(Alignment.TopCenter).padding(16.dp)) {
+                    Text(stringResource(Res.string.map_no_jobs), style = MaterialTheme.typography.bodyMedium)
                 }
             }
             if (selected != null) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp),
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                KodCard(Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 88.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(selected.window, style = KodTheme.type.time, modifier = Modifier.weight(1f))
+                            StatusChip(selected.status)
+                        }
                         Text(selected.title, style = MaterialTheme.typography.titleMedium)
-                        Text(selected.window, style = MaterialTheme.typography.bodyMedium)
                         Text(selected.clientName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (isOwner) {
                             Text(
@@ -79,13 +76,13 @@ fun JobsMapView(state: JobsState, isOwner: Boolean, contentPadding: PaddingValue
                             )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                            OutlinedButton(onClick = { state.job(selected.jobId)?.let(onOpenJob) }) { Text(stringResource(Res.string.map_open_job)) }
-                            OutlinedButton(onClick = {
+                            PrimaryButton(stringResource(Res.string.map_open_job), busy = false, modifier = Modifier, onClick = { state.job(selected.jobId)?.let(onOpenJob) })
+                            SecondaryButton(stringResource(Res.string.map_navigate), icon = KodIcons.Directions, onClick = {
                                 try {
                                     uriHandler.openUri(ContactLinks.navigate(selected.position.latitude, selected.position.longitude))
                                 } catch (_: Exception) {
                                 }
-                            }) { Text(stringResource(Res.string.map_navigate)) }
+                            })
                         }
                     }
                 }

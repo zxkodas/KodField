@@ -59,7 +59,25 @@ fun SyncIndicator(live: Boolean, sync: SyncStatus, onOpenRefused: () -> Unit) {
         }
         sync.waiting > 0 && live -> Status(dot = null, text = stringResource(Res.string.sync_saving, sync.waiting), busy = true)
         sync.waiting > 0 -> Status(dot = colors.outline, text = stringResource(Res.string.sync_offline_waiting, sync.waiting), busy = false)
-        else -> Status(dot = if (live) LiveGreen else colors.outline, text = stringResource(if (live) Res.string.sync_live else Res.string.sync_offline), busy = false)
+        else -> Status(dot = if (live) KodTheme.live else colors.outline, text = stringResource(if (live) Res.string.sync_live else Res.string.sync_offline), busy = false)
+    }
+}
+
+/** A strip under the header while changes are refused or waiting without a connection. */
+@Composable
+fun SyncBanner(live: Boolean, sync: SyncStatus, onOpenRefused: () -> Unit) {
+    when {
+        sync.refused.isNotEmpty() -> {
+            val count = sync.refused.sumOf { it.items.size }
+            Banner(
+                text = pluralStringResource(Res.plurals.sync_not_saved, count, count),
+                icon = KodIcons.Error,
+                tone = BannerTone.Error,
+                actionLabel = stringResource(Res.string.refused_review),
+                onAction = onOpenRefused,
+            )
+        }
+        sync.waiting > 0 && !live -> Banner(stringResource(Res.string.sync_offline_waiting, sync.waiting), KodIcons.Offline)
     }
 }
 
@@ -75,7 +93,6 @@ private fun Status(dot: Color?, text: String, busy: Boolean) {
     }
 }
 
-private val LiveGreen = Color(0xFF2E9D57)
 
 /** Changes the server refused, by job, each with the likely reason and a button to forget them. */
 @Composable
