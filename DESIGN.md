@@ -191,7 +191,8 @@ One family: **Atkinson Hyperlegible Next** (OFL, bundled in `composeResources/fo
 - Phone first. Screen gutter 16dp; cards inset 16dp from the edges, 10dp apart. Content max width 640dp on tablets, centered.
 - Spacing scale 4/8/12/16/24/32. Tight inside a group (4–8), 16 between groups, 24 above a section label and 8 below it.
 - Owner shell: top app header (business name, "Laura · Dueña", Demo tag, live state), then content, then the **Material navigation bar** at the bottom (Trabajos, Clientes, Equipo; workers get Trabajos, Equipo). This replaces the top tab row.
-- One primary action per screen, at the bottom: the extended FAB on lists ("Nuevo trabajo"), a full-width filled button pinned to the bottom of detail screens ("Terminar el trabajo"), above the system navigation insets.
+- One primary action per screen, at the bottom: the extended FAB on lists ("Nuevo trabajo"), a full-width filled button pinned to the bottom of detail screens ("Terminar el trabajo"), above the system navigation insets. The worker's list is the one exception: the current job card carries its own next-step button, and no other card has one.
+- Job detail opens with the day, the time window in `timeLarge`, the title in `headlineSmall` and the `StatusTrack`, directly on the ground rather than in a card (a change from the comp, which boxed them): the time is the first thing read on site, and the cards below (client, notes, quotes, checklist, photos) keep their own boundaries. Secondary owner actions (edit, tracking link, report, cancel) live in the top bar's overflow menu.
 - Every touch target is at least 48×48dp, with 8dp between targets.
 
 ## Elevation & Depth
@@ -211,45 +212,46 @@ All live in `shared/src/commonMain/kotlin/app/kod/field/ui/components/`. Screens
 
 ### Buttons (`Buttons.kt`)
 - `PrimaryButton(text, onClick, busy, icon?)`: filled, primary, 52dp tall, full width by default; shows a spinner while busy.
-- `SecondaryButton(text, onClick, icon?)`: outlined, 48dp, primary text. Used in pairs ("Llamar" / "Cómo llegar").
-- `QuietButton(text, onClick)`: text button for low-weight actions ("Reintentar", "Borrar").
+- `SecondaryButton(text, onClick, icon?)`: outlined, 48dp. Used in pairs ("Llamar" / "Abrir en Maps"), or next to the primary on the current job card, where it matches the primary's 52dp and drops its icon so "Cómo llegar" fits.
+- `QuietButton(text, onClick)`: text button for low-weight actions ("Reintentar", "Borrar", "Salir de la demo"), in `on-surface-variant`, not blue: blue is kept for the primary action and the present moment.
 - `DangerButton`: text button in `error` for destructive actions; destructive actions always confirm in a dialog.
 - Icons are Material Symbols (outlined, 24dp) from `composeResources/drawable/ic_*.xml`, via `KodIcons`.
 
 ### Status (`Status.kt`)
 - `StatusChip(status)`: tonal container + label, 8dp radius, `labelMedium`.
-- `StatusTrack(status)`: four equal segments (Programado → En camino → En curso → Terminado), filled in primary up to the current one, the four labels underneath in `bodySmall`. A cancelled job shows the chip instead of the track.
+- `StatusTrack(status)`: four equal segments (Programado → En camino → En curso → Terminado), filled in primary up to the current one, the four labels underneath in `bodySmall`, all start-aligned under their segment; the current one is bold and `on-surface`. A cancelled job shows the chip instead of the track.
 - Status colours come from `KodTheme.status.of(status)`.
 
 ### Cards and rows (`Cards.kt`)
 - `KodCard(onClick?)`: the card container described in Elevation.
-- `JobCard`: row 1 = time window (`time` style) left, `StatusChip` right; row 2 = title (`titleMedium`); row 3 = "Client · Technician" or "Client · address" (`bodyMedium`, variant), with checklist progress "2/4" appended. Done and cancelled jobs render at 65% content alpha so the current work stands out. A waiting-to-sync job shows the "waiting" line in `bodySmall`.
+- `JobCard`: row 1 = time window (`time` style) left, `StatusChip` right; row 2 = title (`titleMedium`); row 3 = "Client · Technician" (owner) or "Client · address" (worker) (`bodyMedium`, variant, one line, ellipsis), with checklist progress "2/4" appended. Done and cancelled jobs render at 65% content alpha so the current work stands out. A waiting-to-sync job shows the "waiting" line in `bodySmall`. `current = true` marks the worker's job of the moment (`Schedule.currentJob`: in progress, else on the way, else the next scheduled): 2dp primary outline, the time in `timeLarge`, and the only buttons in the list, "Cómo llegar" plus the primary next step. Other cards have no buttons.
 - `InfoRows`: a card of label/value rows (Horario, Técnico, Nota) separated by hairlines; the label in `on-surface-variant`, the value right-aligned and wrapping.
 - `ListRow(title, subtitle?, trailing?, onClick)`: one-line or two-line row for clients and team members, 56–72dp tall.
 
 ### Signature: the now line (`NowDivider`)
-A 2dp primary line with the label "Ahora 11:12" ("Now 11:12") at its start in `labelMedium` primary, placed in today's list between the last job that has started and the first that hasn't (`Schedule.nowIndex`). Only in the "Hoy" section; it updates each minute. It is the one thing that makes the list read as a day, not a table.
+A 2dp primary line with the label "Ahora 11:12" ("Now 11:12") at its start in `labelMedium` primary, placed in today's list between the last job that has started and the first that hasn't (`Schedule.nowIndex`). Only in the "Hoy" section, and only with no status filter; it updates each minute. Before the first job starts it sits at the top of the day. It is the one thing that makes the list read as a day, not a table.
 
 ### Section header (`SectionHeader`)
-`titleSmall` in `on-surface-variant`, optional trailing count ("2 de 4"). 24dp above, 8dp below. Day headers ("Hoy, jueves 4 de diciembre") use it.
+`titleSmall` in `on-surface-variant`, optional trailing count ("2 de 4"). 24dp above, 8dp below. Day headers use it: "Hoy, vie 4 dic" / "Today, Fri 4 Dec" for today, tomorrow and yesterday (`Schedule.dayHeader`), "mié 9 dic" for other days.
 
 ### Chips (`FilterChips`)
 Material `FilterChip`, 8dp radius, 36dp tall inside a 48dp touch row. Selected: `primary-container` fill, no checkmark icon. Labels carry the count ("En camino 1").
 
 ### Header and navigation (`Chrome.kt`)
-- `AppHeader(title, subtitle, demo, indicator)`: business or screen name in `titleLarge`, subtitle below, the `DemoTag` and the live indicator on the right.
+- `AppHeader(title, subtitle, demo, indicator)`: business name in `titleLarge` on its own line (one line, ellipsis), then a row with "Person · Role", the `DemoTag`, and the live indicator at the end, so a longer indicator ("Sin conexión") never pushes the title onto two lines.
+- Jobs tab: a Material segmented control (Lista / Mapa) sits under the header. It is product truth since M6 (the map), not part of the comp.
 - `TopBar(title, onBack, actions)`: 64dp, back arrow icon (not a "← Volver" text button), title in `titleLarge`.
 - `KodNavigationBar(items, selected, onSelect)`: Material `NavigationBar` with outlined icons, filled when selected.
 - `DemoTag`: "Demo" in `labelMedium` on `secondaryContainer`, 4dp radius. It marks a real state (this is a demo business), never decoration.
 
 ### Inputs (`Forms.kt`)
-Material outlined text fields, 12dp radius, `bodyLarge`, label always visible above the value when filled. `Field`, `PasswordField`, `FormPage`, `FormMessage` keep their current behaviour.
+Material outlined text fields, 12dp radius, `bodyLarge`, label always visible above the value when filled. `Field`, `PasswordField`, `FormPage`, `FormMessage` keep their current behaviour. `FormSection(text)` labels a group of fields inside a `FormPage` ("Trabajo", "Cuándo", "Quién"): the section header's style without its side padding, since the page already has it.
 
 ### Banners (`Banners.kt`)
-Full-width strips under the header for sync state: offline ("Sin conexión", neutral surface-variant), changes waiting, and changes refused (error container). Icon + one sentence + optional action. They push content down; they never cover it.
+Full-width strips under the header for sync state (`Banner` in `States.kt`, used by `SyncBanner`): offline with changes waiting ("Sin conexión · 2 esperando", neutral) and changes refused (error container, "Revisar" action). Offline with nothing waiting is shown only by the header indicator ("Sin conexión"), not a strip. Icon + one sentence + optional action. They push content down; they never cover it.
 
 ### Empty, loading and error states (`States.kt`)
-- `EmptyState(title, body, action?)`: says why the list is empty and the one action that fills it. Every list has one: jobs, clients, team, quotes, checklist, photos.
+- `EmptyState(title, body, action?, compact)`: says why the list is empty and the one action that fills it. Every list has one: jobs, clients, team, quotes, checklist, photos. Inside a section of a longer page (quotes, checklist, photos, signature) it is `compact`: one `bodyMedium` line in `on-surface-variant` and the action, 12dp padding.
 - `LoadingState`: centered progress with what's loading.
 - `ErrorState(message, onRetry)`: what failed and a retry button.
 

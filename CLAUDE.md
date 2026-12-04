@@ -83,7 +83,7 @@ Update this section when a milestone is pushed.
 - `adb shell input text` with parentheses needs inner quotes: `"'Test:%s(M4)'"` (`%s` is a space).
 - Offline without losing adb: `tools/offline.sh on|off` (the phone; the API 34 emulator lacks
   those commands, use `adb shell cmd connectivity airplane-mode enable|disable` there).
-- Emulator: AVD `kod34`, serial `emulator-5554`. Start it with
+- Emulator: AVD `kod34` (1080×2400 at 420 dpi, like the Moto), serial `emulator-5554`. Start it with
   `& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd kod34 -no-boot-anim -no-audio -gpu host`.
   With both connected, set `ANDROID_SERIAL` on every adb call. If its screenshots come back
   blank, restart it.
