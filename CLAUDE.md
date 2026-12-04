@@ -7,8 +7,8 @@ milestone you're working on.
 
 ## Where it stands
 
-- Done and pushed: M0–M6. M6 is the "M6:" commit plus two fixes (pgTAP test, service_role grants).
-- Live database: all migrations through `20261206100000_push_service_role.sql`. Edge Function `push` is deployed.
+- Done and pushed: M0–M7. M6 is the "M6:" commit plus two fixes (pgTAP test, service_role grants).
+- Live database: all migrations through `20261207000000_demo.sql`. Edge Functions `push` and `demo-cleanup` are deployed.
 - Demo data to keep: business "Clima Sur Demo" with a logo, client "Test client (M3)" (now has a map
   pin), finished jobs "Test: AC service (M3)" (quotes Q-0001 sent, Q-0002 with 25 items, Q-0003 with
   long text), "Test: Offline service (M4)" and "Test: Push (M6)", cancelled job "Test: Refused
@@ -24,9 +24,15 @@ milestone you're working on.
   push (app swiped away, tap opens the job), done push to the owner, geocoding and the "Couldn't
   place" message with Set pin, map pin and card, Navigate, tracking page live over broadcast, new
   tracking link, share sheet, sign-up confirmation page, offline share, offline map, and a status
-  change made offline that synced on reconnect. Only open item: the pin's time label on the map
-  looks garbled (cosmetic).
-- Next: M7.
+  change made offline that synced on reconnect. The garbled pin time label was fixed in M7 (pins are drawn as bitmaps).
+- Next: M8 (iOS app). M7 done: Spanish/English, the no-account demo, the redesign (DESIGN.md, `ui/components/`),
+  app icon and splash, release build, README case study. Open: the 60-second video (raw clips not recorded yet;
+  shot list in docs/M7-design.md part 5) and the full release phone test on the Moto.
+- M7 setup outside the repo: anonymous sign-ins on, vault `demo_cleanup_url`, Edge Function `demo-cleanup` and
+  its cron job; release keystore `C:\Users\Agustin\secrets\kodfield-release.jks` (alias `kodfield`, password in
+  `kodfield-release-keystore.txt` next to it; back both up); repo secrets `RELEASE_KEYSTORE_BASE64`,
+  `KOD_KEYSTORE_PASSWORD`, `KOD_KEY_PASSWORD`, `KOD_KEY_ALIAS`; repo variables `FIREBASE_*`. A `v*` tag runs
+  `release.yml`, which publishes the signed APK. The Moto has the debug build: uninstall it before installing a release.
 - Tested on two devices earlier: a queued change the server refuses, and real airplane mode (emulator).
 
 Update this section when a milestone is pushed.
