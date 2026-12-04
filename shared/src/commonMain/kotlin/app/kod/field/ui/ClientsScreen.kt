@@ -48,23 +48,23 @@ fun ClientsScreen(state: JobsState, contentPadding: PaddingValues, onOpenClient:
         modifier = Modifier.fillMaxSize(),
     ) {
         if (!state.loading && state.clients.isEmpty()) {
-            item { EmptyMessage(stringResource(Res.string.clients_empty)) }
+            item {
+                EmptyState(
+                    title = stringResource(Res.string.clients_empty_title),
+                    body = stringResource(Res.string.clients_empty_body),
+                    modifier = Modifier.padding(top = 48.dp),
+                )
+            }
         }
         items(state.clients, key = { it.id }) { client ->
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onOpenClient(client) }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(client.name, style = MaterialTheme.typography.bodyLarge)
-                val details = listOfNotNull(client.phone, client.address).joinToString(" · ")
-                if (details.isNotEmpty()) {
-                    Text(details, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            val details = listOfNotNull(client.address, client.phone).joinToString(" · ")
+            ListRow(
+                title = client.name,
+                subtitle = details.ifEmpty { null },
+                leading = { KodIcon(KodIcons.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                onClick = { onOpenClient(client) },
+            )
+            HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
         }
     }
 }
@@ -87,17 +87,19 @@ fun ClientEditor(
     }
 
     EditorPage(title = stringResource(if (client == null) Res.string.fab_new_client else Res.string.client_edit), onBack = onBack) {
+        FormSection(stringResource(Res.string.client_section_contact))
         Field(name, { name = it }, stringResource(Res.string.client_name), capitalization = KeyboardCapitalization.Words)
         Field(phone, { phone = it }, stringResource(Res.string.client_phone), keyboardType = KeyboardType.Phone)
         Field(address, { address = it }, stringResource(Res.string.client_address), capitalization = KeyboardCapitalization.Words, onDone = ::submit)
         if (client != null && mapsAvailable) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            FormSection(stringResource(Res.string.client_section_location))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     stringResource(if (client.position != null) Res.string.client_on_map else Res.string.client_not_on_map),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
-                OutlinedButton(onClick = { onSetPin(client) }) { Text(stringResource(Res.string.title_set_pin)) }
+                SecondaryButton(stringResource(Res.string.title_set_pin), icon = KodIcons.Place) { onSetPin(client) }
             }
         }
         editor.error?.let {

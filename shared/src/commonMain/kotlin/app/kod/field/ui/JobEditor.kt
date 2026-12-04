@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -78,11 +77,15 @@ fun JobEditor(
 
     EditorPage(title = stringResource(if (job == null) Res.string.fab_new_job else Res.string.detail_edit), onBack = onBack) {
         if (state.clients.isEmpty()) {
-            Text(stringResource(Res.string.job_editor_add_client_first), style = MaterialTheme.typography.bodyLarge)
-            PrimaryButton(stringResource(Res.string.job_editor_add_client), busy = false, onClick = onAddClient)
+            EmptyState(
+                title = stringResource(Res.string.job_editor_add_client_first),
+                actionLabel = stringResource(Res.string.job_editor_add_client),
+                onAction = onAddClient,
+            )
             return@EditorPage
         }
 
+        FormSection(stringResource(Res.string.job_section_job))
         MenuField(
             label = stringResource(Res.string.job_editor_client),
             value = clientId?.let { state.client(it)?.name }.orEmpty(),
@@ -90,7 +93,7 @@ fun JobEditor(
             optionLabel = { it.name },
             onSelect = { clientId = it.id },
         )
-        TextButton(onClick = onAddClient) { Text(stringResource(Res.string.job_editor_add_new_client)) }
+        QuietButton(stringResource(Res.string.job_editor_add_new_client), onClick = onAddClient)
         Field(
             title,
             { title = it },
@@ -98,6 +101,7 @@ fun JobEditor(
             supportingText = stringResource(Res.string.job_editor_title_hint),
         )
 
+        FormSection(stringResource(Res.string.job_section_when))
         DialogField(stringResource(Res.string.job_editor_day), Schedule.dayLabel(date, Clock.System.todayIn(zone)).get() + " · " + date, Modifier.fillMaxWidth()) {
             picker = PickerOpen.Date
         }
@@ -106,6 +110,7 @@ fun JobEditor(
             DialogField(stringResource(Res.string.job_editor_to), Schedule.time(end), Modifier.weight(1f)) { picker = PickerOpen.End }
         }
 
+        FormSection(stringResource(Res.string.job_section_who))
         val unassigned = Member(userId = "", displayName = stringResource(Res.string.job_unassigned), role = Role.Worker)
         MenuField(
             label = stringResource(Res.string.job_editor_assigned_to),

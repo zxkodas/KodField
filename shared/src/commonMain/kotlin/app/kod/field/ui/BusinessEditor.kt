@@ -100,7 +100,7 @@ fun BusinessEditor(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Text(stringResource(Res.string.business_logo), style = MaterialTheme.typography.titleSmall)
+        FormSection(stringResource(Res.string.business_section_logo))
         val preview = when (val change = logoChange) {
             is LogoChange.Replace -> change.png
             LogoChange.Remove -> null
@@ -108,7 +108,7 @@ fun BusinessEditor(
         }
         if (preview != null) {
             Box(
-                Modifier.width(200.dp).height(80.dp).background(MaterialTheme.colorScheme.surfaceContainer),
+                Modifier.width(200.dp).height(80.dp).background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 AsyncImage(model = preview, contentDescription = stringResource(Res.string.business_logo), contentScale = ContentScale.Fit, modifier = Modifier.width(200.dp).height(80.dp))
@@ -116,13 +116,15 @@ fun BusinessEditor(
         } else if (logoChange == LogoChange.Keep && company.logoPath != null) {
             Text(stringResource(Res.string.business_logo_missing), style = MaterialTheme.typography.bodyMedium)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { picker.launch() }) { Text(stringResource(if (preview == null) Res.string.business_logo_choose else Res.string.business_logo_change)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            SecondaryButton(stringResource(if (preview == null) Res.string.business_logo_choose else Res.string.business_logo_change), icon = KodIcons.Gallery) { picker.launch() }
             val hasLogo = logoChange is LogoChange.Replace || (logoChange == LogoChange.Keep && company.logoPath != null)
-            if (hasLogo) TextButton(onClick = { logoChange = LogoChange.Remove }) { Text(stringResource(Res.string.business_logo_remove)) }
+            if (hasLogo) DangerButton(stringResource(Res.string.business_logo_remove)) { logoChange = LogoChange.Remove }
         }
 
+        FormSection(stringResource(Res.string.business_section_letterhead))
         Field(name, { name = it }, stringResource(Res.string.setup_business_name), capitalization = KeyboardCapitalization.Words)
+        FormSection(stringResource(Res.string.business_section_contact))
         Field(phone, { phone = it }, stringResource(Res.string.client_phone), keyboardType = KeyboardType.Phone)
         Field(email, { email = it }, stringResource(Res.string.auth_email), keyboardType = KeyboardType.Email)
         Field(address, { address = it }, stringResource(Res.string.client_address), capitalization = KeyboardCapitalization.Words)

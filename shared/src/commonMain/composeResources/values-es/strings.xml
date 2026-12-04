@@ -419,4 +419,25 @@
     <string name="account_error_demo_only">Eso no está disponible en la demo.</string>
     <string name="account_error_demo_limit">La demo está ocupada ahora. Probá más tarde.</string>
     <string name="account_error_demo_wait_sync">Esperá a que se envíen tus cambios.</string>
+    <string name="auth_tagline">Planificá trabajos, hacelos en el lugar, incluso sin conexión.</string>
+    <string name="job_section_job">Trabajo</string>
+    <string name="job_section_when">Cuándo</string>
+    <string name="job_section_who">Quién</string>
+    <string name="client_section_contact">Contacto</string>
+    <string name="client_section_location">Ubicación</string>
+    <string name="clients_empty_title">Todavía no hay clientes</string>
+    <string name="clients_empty_body">Agregá el primer cliente para empezar a planificar trabajos.</string>
+    <string name="clients_empty_action">Nuevo cliente</string>
+    <string name="team_empty_title">Por ahora solo vos</string>
+    <string name="team_empty_body">Invitá a un técnico para darle trabajos en el lugar.</string>
+    <string name="invite_copy">Copiar código</string>
+    <string name="invite_share">Compartir código</string>
+    <string name="invite_share_message">Sumate a mi equipo en Kod Field. Creá tu cuenta y después ingresá este código: %1$s</string>
+    <string name="business_section_logo">Logo</string>
+    <string name="business_section_letterhead">Membrete</string>
+    <string name="business_section_contact">Contacto</string>
+    <string name="quote_section_items">Ítems</string>
+    <string name="quote_section_details">Detalles</string>
+    <string name="quote_items_empty_title">Todavía no hay ítems</string>
+    <string name="quote_items_empty_body">Agregá lo que cobrás: trabajo, materiales, traslado.</string>
 </resources>

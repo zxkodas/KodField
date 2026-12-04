@@ -7,7 +7,8 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,13 +50,13 @@ fun SetupScreen(
     }
 
     FormPage {
-        Text(stringResource(Res.string.setup_title), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(Res.string.setup_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 16.dp))
         Text(
             stringResource(Res.string.setup_signed_in_as, email),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(stringResource(Res.string.setup_question), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(Res.string.setup_question), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             listOf(Res.string.setup_own, Res.string.setup_have_code).forEachIndexed { index, label ->
@@ -72,7 +73,7 @@ fun SetupScreen(
 
         val mode = joining
         if (mode == null) {
-            TextButton(onClick = onSignOut) { Text(stringResource(Res.string.action_sign_out)) }
+            QuietButton(stringResource(Res.string.action_sign_out), modifier = Modifier.fillMaxWidth(), onClick = onSignOut)
             return@FormPage
         }
 
@@ -100,6 +101,6 @@ fun SetupScreen(
         }
         FormMessage(form)
         PrimaryButton(stringResource(if (mode) Res.string.setup_join else Res.string.setup_create), form.busy, onClick = ::submit)
-        TextButton(onClick = onSignOut) { Text(stringResource(Res.string.action_sign_out)) }
+        QuietButton(stringResource(Res.string.action_sign_out), modifier = Modifier.fillMaxWidth(), onClick = onSignOut)
     }
 }

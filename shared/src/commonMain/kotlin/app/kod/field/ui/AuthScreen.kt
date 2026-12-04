@@ -5,7 +5,14 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,17 +45,18 @@ fun AuthScreen(
     }
 
     FormPage {
-        Text(stringResource(Res.string.app_title), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
-        PrimaryButton(stringResource(Res.string.auth_try_demo), form.busy) { onTryDemo(language) }
-        Text(
-            stringResource(Res.string.auth_demo_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        HorizontalDivider()
+        Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(Res.string.app_title), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
+            Text(
+                stringResource(Res.string.auth_tagline),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
         Text(
             stringResource(if (creating) Res.string.auth_create_title else Res.string.auth_sign_in_title),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
         )
         Field(email, { email = it }, stringResource(Res.string.auth_email), keyboardType = KeyboardType.Email)
         PasswordField(
@@ -59,11 +67,19 @@ fun AuthScreen(
         )
         FormMessage(form)
         PrimaryButton(stringResource(if (creating) Res.string.auth_create else Res.string.auth_sign_in), form.busy, onClick = ::submit)
-        TextButton(onClick = {
+        QuietButton(
+            stringResource(if (creating) Res.string.auth_have_account else Res.string.auth_new_here),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             creating = !creating
             onModeChange()
-        }) {
-            Text(stringResource(if (creating) Res.string.auth_have_account else Res.string.auth_new_here))
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        SecondaryButton(stringResource(Res.string.auth_try_demo), enabled = !form.busy, modifier = Modifier.fillMaxWidth()) { onTryDemo(language) }
+        Text(
+            stringResource(Res.string.auth_demo_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

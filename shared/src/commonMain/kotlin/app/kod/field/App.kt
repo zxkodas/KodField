@@ -23,7 +23,7 @@ import app.kod.field.ui.components.CenteredProgress
 import app.kod.field.ui.components.FormPage
 import app.kod.field.ui.MainScreen
 import app.kod.field.ui.KodFieldTheme
-import app.kod.field.ui.components.PrimaryButton
+import app.kod.field.ui.components.ErrorState
 import app.kod.field.ui.SetupScreen
 
 @Composable
@@ -72,8 +72,8 @@ private fun AccountFlow() {
             onSwitchDemo = vm::switchDemoRole,
         )
         is AccountScreen.LoadFailed -> FormPage {
-            Text(s.error.message.get(), style = MaterialTheme.typography.bodyLarge)
-            PrimaryButton(stringResource(Res.string.action_try_again), busy = false, onClick = vm::retry)
+            Text(stringResource(Res.string.app_title), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
+            ErrorState(s.error.message.get(), onRetry = vm::retry)
         }
     }
 }
@@ -86,6 +86,7 @@ private fun NotConfigured() {
         Text(
             stringResource(Res.string.not_configured),
             style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

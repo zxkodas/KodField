@@ -417,4 +417,25 @@
     <string name="account_error_demo_only">That isn't available in the demo.</string>
     <string name="account_error_demo_limit">The demo is busy right now. Try again later.</string>
     <string name="account_error_demo_wait_sync">Wait until your changes are sent.</string>
+    <string name="auth_tagline">Plan jobs, do them on site, even offline.</string>
+    <string name="job_section_job">Job</string>
+    <string name="job_section_when">When</string>
+    <string name="job_section_who">Who</string>
+    <string name="client_section_contact">Contact</string>
+    <string name="client_section_location">Location</string>
+    <string name="clients_empty_title">No clients yet</string>
+    <string name="clients_empty_body">Add the first client to start planning jobs.</string>
+    <string name="clients_empty_action">New client</string>
+    <string name="team_empty_title">Just you so far</string>
+    <string name="team_empty_body">Invite a worker to give them jobs to do on site.</string>
+    <string name="invite_copy">Copy code</string>
+    <string name="invite_share">Share code</string>
+    <string name="invite_share_message">Join my team on Kod Field. Create your account, then enter this code: %1$s</string>
+    <string name="business_section_logo">Logo</string>
+    <string name="business_section_letterhead">Letterhead</string>
+    <string name="business_section_contact">Contact</string>
+    <string name="quote_section_items">Items</string>
+    <string name="quote_section_details">Details</string>
+    <string name="quote_items_empty_title">No items yet</string>
+    <string name="quote_items_empty_body">Add what you are charging for: work, parts, travel.</string>
 </resources>

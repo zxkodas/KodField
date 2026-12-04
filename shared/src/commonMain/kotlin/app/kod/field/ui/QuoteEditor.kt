@@ -150,12 +150,16 @@ fun QuoteEditor(
     EditorPage(title = title, onBack = onBack) {
         Text(job.title, style = MaterialTheme.typography.titleMedium)
 
+        FormSection(stringResource(Res.string.quote_section_items))
+        if (form.items.isEmpty()) {
+            EmptyState(
+                title = stringResource(Res.string.quote_items_empty_title),
+                body = stringResource(Res.string.quote_items_empty_body),
+            )
+        }
         form.items.forEachIndexed { index, item ->
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            KodCard {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Field(item.description, { v -> updateItem(item.key) { it.copy(description = v) } }, stringResource(Res.string.quote_item, index + 1))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
@@ -169,24 +173,21 @@ fun QuoteEditor(
                         val quantity = Quantity.parse(item.quantity)
                         val price = Money.parse(item.unitPrice)
                         val amount = if (quantity != null && price != null) Money.format(QuoteMath.amount(quantity, price), currency) else "—"
-                        Text(amount, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                        if (form.items.size > 1) {
-                            TextButton(onClick = { update { f -> f.copy(items = f.items.filter { it.key != item.key }) } }) {
-                                Text(stringResource(Res.string.checklist_remove))
-                            }
-                        }
+                        Text(amount, style = KodTheme.type.time, modifier = Modifier.weight(1f))
+                        QuietButton(stringResource(Res.string.checklist_remove)) { update { f -> f.copy(items = f.items.filter { it.key != item.key }) } }
                     }
                 }
             }
         }
         if (form.items.size < Quotes.MAX_ITEMS) {
-            OutlinedButton(
-                onClick = { update { f -> f.copy(items = f.items + ItemForm(f.nextKey, "", "1", ""), nextKey = f.nextKey + 1) } },
+            SecondaryButton(
+                stringResource(Res.string.quote_add_item),
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(Res.string.quote_add_item)) }
+                icon = KodIcons.Add,
+            ) { update { f -> f.copy(items = f.items + ItemForm(f.nextKey, "", "1", ""), nextKey = f.nextKey + 1) } }
         }
 
-        Text(stringResource(Res.string.quote_tax), style = MaterialTheme.typography.titleSmall)
+        FormSection(stringResource(Res.string.quote_tax))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = TaxRate.parse(form.tax) == 0, onClick = { update { it.copy(tax = "") } }, label = { Text(stringResource(Res.string.quote_tax_none)) })
             FilterChip(
@@ -199,6 +200,7 @@ fun QuoteEditor(
             }
         }
 
+        FormSection(stringResource(Res.string.quote_section_details))
         val validUntil = LocalDate.parse(form.validUntil)
         DialogField(stringResource(Res.string.pdf_valid_until), Schedule.longDate(validUntil).get(), Modifier.fillMaxWidth()) { pickDate = true }
         Field(form.notes, { v -> update { it.copy(notes = v) } }, stringResource(Res.string.quote_notes), singleLine = false)
@@ -211,7 +213,7 @@ fun QuoteEditor(
         }
         val bp = TaxRate.parse(form.tax) ?: 0
         val totals = QuoteMath.totals(parsed, bp)
-        HorizontalDivider()
+        HorizontalDivider(Modifier.padding(top = 8.dp))
         if (totals.taxCents > 0) {
             TotalRow(stringResource(Res.string.pdf_subtotal), Money.format(totals.subtotalCents, currency))
             TotalRow(stringResource(Res.string.pdf_tax_line, TaxRate.format(bp, currency)), Money.format(totals.taxCents, currency))
@@ -223,18 +225,18 @@ fun QuoteEditor(
         }
 
         if (quote != null && unchanged) {
-            Text(stringResource(Res.string.quote_status), style = MaterialTheme.typography.titleSmall)
+            FormSection(stringResource(Res.string.quote_status))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 QuoteStatus.entries.forEach { status ->
                     FilterChip(selected = quote.status == status, onClick = { onSetStatus(quote, status) }, label = { Text(stringResource(status.label)) })
                 }
             }
             PrimaryButton(stringResource(Res.string.quote_share_pdf), documents.busy) { onShare(quote) }
-            OutlinedButton(onClick = { onOpen(quote) }, enabled = !documents.busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.quote_open_pdf)) }
+            SecondaryButton(stringResource(Res.string.quote_open_pdf), enabled = !documents.busy, modifier = Modifier.fillMaxWidth(), icon = KodIcons.Pdf) { onOpen(quote) }
             documents.error?.let {
                 Text(it.message.get(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
-            TextButton(onClick = { confirmDelete = true }) { Text(stringResource(Res.string.quote_delete), color = MaterialTheme.colorScheme.error) }
+            DangerButton(stringResource(Res.string.quote_delete), modifier = Modifier.fillMaxWidth()) { confirmDelete = true }
         } else {
             PrimaryButton(stringResource(if (quote == null) Res.string.quote_save else Res.string.action_save_changes), editor.busy, onClick = ::submit)
             if (quote != null) {
@@ -268,9 +270,9 @@ fun QuoteEditor(
 
 @Composable
 private fun TotalRow(label: String, value: String, bold: Boolean = false) {
-    val style = if (bold) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge
-    Row(Modifier.fillMaxWidth()) {
-        Text(label, style = style, modifier = Modifier.weight(1f))
-        Text(value, style = style, fontWeight = if (bold) FontWeight.Bold else null)
+    val style = if (bold) KodTheme.type.timeLarge else KodTheme.type.time
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = if (bold) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(value, style = style)
     }
 }

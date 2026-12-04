@@ -17,6 +17,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import app.kod.field.jobs.shareText
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -48,48 +51,46 @@ fun TeamScreen(
 
     FormPage(modifier = Modifier.padding(contentPadding)) {
         if (demo) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(Res.string.demo_card_title), style = MaterialTheme.typography.titleSmall)
+            KodCard {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(Res.string.demo_card_title), style = MaterialTheme.typography.titleMedium)
                     membership.demoExpiresAt?.let {
-                        Text(stringResource(Res.string.demo_expires, it.take(10)), style = MaterialTheme.typography.bodyMedium)
-                    }
-                    OutlinedButton(onClick = onSwitchDemo, enabled = !form.busy, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(if (isOwner) Res.string.demo_switch_worker else Res.string.demo_switch_owner))
-                    }
-                }
-            }
-        }
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(Modifier.padding(vertical = 8.dp)) {
-                Text(
-                    stringResource(Res.string.team_title, members.size),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-                members.forEachIndexed { index, member ->
-                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val name = if (member.userId == membership.userId) stringResource(Res.string.team_member_you, member.displayName) else member.displayName
-                        Text(name, style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            member.role.label(),
+                            stringResource(Res.string.demo_expires, it.take(10)),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    SecondaryButton(
+                        stringResource(if (isOwner) Res.string.demo_switch_worker else Res.string.demo_switch_owner),
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        icon = KodIcons.SwitchView,
+                        enabled = !form.busy,
+                        onClick = onSwitchDemo,
+                    )
                 }
             }
+        }
+
+        FormSection(stringResource(Res.string.team_title, members.size))
+        KodCard(contentPadding = false) {
+            members.forEachIndexed { index, member ->
+                if (index > 0) HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                ListRow(
+                    title = if (member.userId == membership.userId) stringResource(Res.string.team_member_you, member.displayName) else member.displayName,
+                    leading = { KodIcon(KodIcons.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    trailing = {
+                        Text(member.role.label(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    },
+                )
+            }
+        }
+        if (isOwner && members.size <= 1) {
+            EmptyState(
+                title = stringResource(Res.string.team_empty_title),
+                body = stringResource(Res.string.team_empty_body),
+                modifier = Modifier.padding(vertical = 0.dp),
+            )
         }
 
         if (isOwner) {
@@ -105,15 +106,22 @@ fun TeamScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                PrimaryButton(stringResource(Res.string.team_invite_button), form.busy, onClick = onCreateInvite)
+                PrimaryButton(stringResource(Res.string.team_invite_button), form.busy, icon = KodIcons.Add, onClick = onCreateInvite)
             }
-            OutlinedButton(onClick = onOpenBusiness, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.team_business_details)) }
+            SecondaryButton(stringResource(Res.string.team_business_details), modifier = Modifier.fillMaxWidth(), icon = KodIcons.Business, onClick = onOpenBusiness)
         }
         FormMessage(form)
-        OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text(stringResource(if (demo) Res.string.action_leave_demo else Res.string.action_sign_out)) }
+        QuietButton(
+            stringResource(if (demo) Res.string.action_leave_demo else Res.string.action_sign_out),
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onSignOut,
+        )
     }
 
     if (newInviteCode != null) {
+        val clipboard = LocalClipboardManager.current
+        val formatted = Validation.formatInviteCode(newInviteCode)
+        val message = stringResource(Res.string.invite_share_message, formatted)
         AlertDialog(
             onDismissRequest = onDismissInvite,
             title = { Text(stringResource(Res.string.invite_dialog_title)) },
@@ -121,13 +129,21 @@ fun TeamScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SelectionContainer {
                         Text(
-                            Validation.formatInviteCode(newInviteCode),
-                            style = MaterialTheme.typography.headlineMedium,
+                            formatted,
+                            style = MaterialTheme.typography.displaySmall,
                             fontFamily = FontFamily.Monospace,
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    Text(stringResource(Res.string.invite_dialog_body))
+                    Text(stringResource(Res.string.invite_dialog_body), style = MaterialTheme.typography.bodyMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SecondaryButton(stringResource(Res.string.invite_copy), modifier = Modifier.weight(1f), icon = KodIcons.Copy) {
+                            clipboard.setText(AnnotatedString(formatted))
+                        }
+                        SecondaryButton(stringResource(Res.string.invite_share), modifier = Modifier.weight(1f), icon = KodIcons.Share) {
+                            shareText(message)
+                        }
+                    }
                 }
             },
             confirmButton = { TextButton(onClick = onDismissInvite) { Text(stringResource(Res.string.action_done)) } },

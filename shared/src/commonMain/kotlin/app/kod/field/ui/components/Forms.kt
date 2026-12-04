@@ -50,6 +50,17 @@ fun FormPage(modifier: Modifier = Modifier.safeDrawingPadding(), content: @Compo
     }
 }
 
+/** A group label inside a [FormPage] ("When", "Contact"): [SectionHeader] without its own side padding. */
+@Composable
+fun FormSection(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.fillMaxWidth().padding(top = 8.dp),
+    )
+}
+
 /**
  * A text field. Pass [onDone] on a form's last field: the keyboard then shows a Done key that sends
  * the form. Multi-line fields keep the Enter key for new lines.
