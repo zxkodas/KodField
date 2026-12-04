@@ -6,3 +6,5 @@ local.properties
 .kotlin/
 .DS_Store
 xcuserdata/
+web/config.local.js
+web/config.js

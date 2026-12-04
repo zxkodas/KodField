@@ -18,6 +18,10 @@ plugins {
 abstract class GenerateSupabaseConfig : DefaultTask() {
     @get:Input abstract val url: Property<String>
     @get:Input abstract val publishableKey: Property<String>
+    @get:Input abstract val firebaseApiKey: Property<String>
+    @get:Input abstract val firebaseApplicationId: Property<String>
+    @get:Input abstract val firebaseProjectId: Property<String>
+    @get:Input abstract val firebaseSenderId: Property<String>
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
 
     @TaskAction
@@ -34,6 +38,15 @@ abstract class GenerateSupabaseConfig : DefaultTask() {
             |    const val URL: String = ${quote(url.get())}
             |    const val PUBLISHABLE_KEY: String = ${quote(publishableKey.get())}
             |}
+            |
+            |/** The Firebase project for push notifications. Without an API key push is off (CI, new clones). */
+            |object FirebaseConfig {
+            |    const val API_KEY: String = ${quote(firebaseApiKey.get())}
+            |    const val APPLICATION_ID: String = ${quote(firebaseApplicationId.get())}
+            |    const val PROJECT_ID: String = ${quote(firebaseProjectId.get())}
+            |    const val SENDER_ID: String = ${quote(firebaseSenderId.get())}
+            |    val enabled: Boolean get() = API_KEY.isNotEmpty() && APPLICATION_ID.isNotEmpty()
+            |}
             |""".trimMargin(),
         )
     }
@@ -47,6 +60,10 @@ val localProperties = providers
 val generateSupabaseConfig = tasks.register<GenerateSupabaseConfig>("generateSupabaseConfig") {
     url.set(localProperties.map { it.getProperty("supabase.url", "").trim() }.orElse(""))
     publishableKey.set(localProperties.map { it.getProperty("supabase.publishableKey", "").trim() }.orElse(""))
+    firebaseApiKey.set(localProperties.map { it.getProperty("firebase.apiKey", "").trim() }.orElse(""))
+    firebaseApplicationId.set(localProperties.map { it.getProperty("firebase.applicationId", "").trim() }.orElse(""))
+    firebaseProjectId.set(localProperties.map { it.getProperty("firebase.projectId", "").trim() }.orElse(""))
+    firebaseSenderId.set(localProperties.map { it.getProperty("firebase.senderId", "").trim() }.orElse(""))
     outputDir.set(layout.buildDirectory.dir("generated/supabaseConfig"))
 }
 
@@ -99,6 +116,10 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.core)
+            implementation(libs.androidx.activity.compose)
+            implementation(libs.maplibre)
+            implementation(project.dependencies.platform(libs.firebase.bom))
+            implementation(libs.firebase.messaging)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)

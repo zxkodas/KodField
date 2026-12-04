@@ -4,6 +4,21 @@ import io.ktor.http.encodeURLQueryComponent
 
 /** Links that open the phone's dialer and maps app. Both work on Android and iOS. */
 object ContactLinks {
+    const val TRACKING_BASE = "https://zxkodas.github.io/KodField/track/#"
+    const val CONFIRMED_PAGE = "https://zxkodas.github.io/KodField/confirmed/"
+
+    fun tracking(token: String): String = TRACKING_BASE + token
+
+    /** Directions to a point in Google Maps. */
+    fun navigate(latitude: Double, longitude: Double): String =
+        "https://www.google.com/maps/dir/?api=1&destination=$latitude,$longitude"
+
+    fun trackingMessage(clientName: String?, companyName: String, link: String): String {
+        val first = clientName?.trim()?.substringBefore(" ").orEmpty()
+        val greeting = if (first.isEmpty()) "Hi" else "Hi $first"
+        return "$greeting, you can follow your visit from $companyName here: $link"
+    }
+
     /** "tel:+541155550001", keeping only the digits and a leading +. Null if there's nothing to dial. */
     fun phone(phone: String?): String? {
         val value = phone?.trim().orEmpty()

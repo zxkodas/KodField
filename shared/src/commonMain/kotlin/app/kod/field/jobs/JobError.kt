@@ -33,7 +33,9 @@ enum class JobError(val message: String) {
     InvalidEmail("That email address doesn't look right."),
     InvalidTaxId("The tax ID is too long (up to ${CompanyValidation.MAX_TAX_ID} characters)."),
     InvalidCurrency("Pick ARS, USD or EUR."),
-    InvalidLogo("That logo couldn't be saved. Pick a PNG or JPEG image and try again."),
+    NotPlaced("Couldn't place this address on the map. You can set the pin."),
+        InvalidPushToken("That phone can't get notifications."),
+        InvalidLogo("That logo couldn't be saved. Pick a PNG or JPEG image and try again."),
     ReportPhotosMissing("Some photos aren't on this phone yet. Connect to the internet and try again."),
     PdfFailed("The PDF couldn't be made. Try again."),
     NoPdfApp("There's no app on this phone that opens PDFs. Use Share instead."),
@@ -78,6 +80,7 @@ enum class JobError(val message: String) {
             "invalid_tax_id" to InvalidTaxId,
             "invalid_currency" to InvalidCurrency,
             "invalid_logo_path" to InvalidLogo,
+            "invalid_push_token" to InvalidPushToken,
         )
 
         /** Finds the error key in a server error's text. */

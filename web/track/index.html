@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Kod Field</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<main class="card">
+  <p id="loading" class="muted">...</p>
+  <p id="invalid" class="notice" hidden></p>
+  <section id="view" hidden>
+    <div class="company">
+      <img id="logo" alt="" hidden>
+      <div>
+        <h2 id="company"></h2>
+        <a id="phone" class="phone" hidden></a>
+      </div>
+    </div>
+    <h1 id="title"></h1>
+    <p id="window" class="window muted"></p>
+    <p id="tech" class="muted" hidden></p>
+    <p id="cancelled" class="notice" hidden></p>
+    <ol id="steps" class="steps"></ol>
+    <div id="doneInfo" class="done-info" hidden>
+      <p id="closedAt"></p>
+      <p id="checklist"></p>
+      <p id="signature"></p>
+    </div>
+    <footer id="updated" class="muted"></footer>
+  </section>
+</main>
+<script src="../config.js"></script>
+<script src="../config.local.js" onerror="this.remove()"></script>
+<script type="module" src="track.js"></script>
+</body>
+</html>

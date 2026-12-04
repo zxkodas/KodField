@@ -1,5 +1,6 @@
 package app.kod.field.data.local
 
+import androidx.room.AutoMigration
 import androidx.room.ConstructedBy
 import androidx.room.Dao
 import androidx.room.Database
@@ -29,10 +30,18 @@ data class JobEntity(
     val start: String,
     val end: String,
     val status: String,
+    val trackingToken: String? = null,
 )
 
 @Entity(tableName = "clients")
-data class ClientEntity(@PrimaryKey val id: String, val name: String, val phone: String?, val address: String?)
+data class ClientEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val phone: String?,
+    val address: String?,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+)
 
 @Entity(tableName = "members")
 data class MemberEntity(@PrimaryKey val userId: String, val displayName: String, val role: String)
@@ -202,7 +211,8 @@ abstract class OutboxDao {
         JobEntity::class, ClientEntity::class, MemberEntity::class, ChecklistEntity::class, PhotoEntity::class,
         SignatureEntity::class, MembershipEntity::class, MetaEntity::class, OutboxEntity::class, PhotoQueueEntity::class,
     ],
-    version = 1,
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @ConstructedBy(LocalDatabaseConstructor::class)
 abstract class LocalDatabase : RoomDatabase() {

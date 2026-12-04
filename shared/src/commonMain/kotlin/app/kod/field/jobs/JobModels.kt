@@ -8,7 +8,11 @@ data class Client(
     val name: String,
     val phone: String?,
     val address: String?,
-)
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+) {
+    val position: app.kod.field.map.LatLng? get() = if (latitude != null && longitude != null) app.kod.field.map.LatLng(latitude, longitude) else null
+}
 
 data class Job(
     val id: String,
@@ -19,6 +23,7 @@ data class Job(
     val start: Instant,
     val end: Instant,
     val status: JobStatus,
+    val trackingToken: String? = null,
 )
 
 data class ChecklistItem(
@@ -52,7 +57,13 @@ object Checklist {
 }
 
 /** What the client form sends. Blank optional fields are saved as empty (null). */
-data class ClientDraft(val name: String, val phone: String, val address: String) {
+data class ClientDraft(
+    val name: String,
+    val phone: String,
+    val address: String,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+) {
     fun validate(): JobError? = when {
         name.trim().length !in 1..JobValidation.MAX_CLIENT_NAME -> JobError.InvalidClientName
         phone.trim().length > JobValidation.MAX_PHONE || !JobValidation.isValidPhone(phone) -> JobError.InvalidPhone

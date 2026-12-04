@@ -11,6 +11,9 @@ import app.kod.field.data.Membership
 import app.kod.field.data.Offline
 import app.kod.field.data.Role
 import app.kod.field.data.SyncEngine
+import app.kod.field.map.LatLng
+import app.kod.field.map.geocode
+import app.kod.field.map.mapsAvailable
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.CancellationException
@@ -180,13 +183,52 @@ class JobsViewModel(
     fun saveClient(id: String?, draft: ClientDraft, onSaved: (Client?) -> Unit) {
         draft.validate()?.let { return editorFailed(it) }
         saveOnline(onSaved) {
+            val full = withPosition(id?.let { state.value.client(it) }, draft)
             if (id == null) {
-                repository.createClient(draft)
+                repository.createClient(full)
             } else {
-                repository.updateClient(id, draft)
+                repository.updateClient(id, full)
                 null
             }
         }
+    }
+
+    /**
+     * Keeps the client's pin, or looks the address up when it changed or has no pin yet. When the
+     * lookup finds nothing the client is saved anyway, without a pin, and the owner is told.
+     */
+    private suspend fun withPosition(existing: Client?, draft: ClientDraft): ClientDraft {
+        val address = draft.address.trim()
+        val changed = existing == null || existing.address.orEmpty().trim() != address
+        val kept = if (changed) null else existing?.position
+        if (address.isEmpty()) return draft.copy(latitude = null, longitude = null)
+        if (kept != null) return draft.copy(latitude = kept.latitude, longitude = kept.longitude)
+        if (!mapsAvailable) return draft.copy(latitude = null, longitude = null)
+        val found = geocode(address)
+        if (found == null) showMessage(JobError.NotPlaced)
+        return draft.copy(latitude = found?.latitude, longitude = found?.longitude)
+    }
+
+    /** Moves a client's pin (owners, online). */
+    fun setClientPosition(client: Client, position: LatLng, onSaved: () -> Unit) {
+        saveOnline({ _: Unit -> onSaved() }) {
+            repository.updateClient(
+                client.id,
+                ClientDraft(client.name, client.phone.orEmpty(), client.address.orEmpty(), position.latitude, position.longitude),
+            )
+        }
+    }
+
+    /** Owners only: turns the old link off and returns the new one in [onDone]. */
+    fun newTrackingLink(job: Job, onDone: () -> Unit = {}) {
+        saveOnline({ _: String -> onDone() }) { repository.newTrackingLink(job.id) }
+    }
+
+    /** Opens the share sheet with the tracking link and a short message. Works from the local copy. */
+    fun shareTrackingLink(job: Job) {
+        val token = job.trackingToken ?: return showMessage(JobError.Unknown)
+        val company = state.value.company?.name ?: membership.companyName
+        shareText(ContactLinks.trackingMessage(state.value.client(job.clientId)?.name, company, ContactLinks.tracking(token)))
     }
 
     /** [onSaved] gets the job's id (the new one when creating). */

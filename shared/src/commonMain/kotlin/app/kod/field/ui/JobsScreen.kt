@@ -20,6 +20,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +43,7 @@ import app.kod.field.jobs.JobRules
 import app.kod.field.jobs.JobStatus
 import app.kod.field.jobs.JobsState
 import app.kod.field.jobs.Schedule
+import app.kod.field.map.mapsAvailable
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
@@ -51,6 +55,35 @@ import kotlin.time.Clock
  */
 @Composable
 fun JobsScreen(
+    state: JobsState,
+    role: Role,
+    userId: String,
+    contentPadding: PaddingValues,
+    onOpenJob: (Job) -> Unit,
+    onSetStatus: (Job, JobStatus) -> Unit,
+    onRetry: () -> Unit,
+) {
+    if (!mapsAvailable) {
+        JobsList(state, role, userId, contentPadding, onOpenJob, onSetStatus, onRetry)
+        return
+    }
+    var showMap by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            SegmentedButton(selected = !showMap, onClick = { showMap = false }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("List") }
+            SegmentedButton(selected = showMap, onClick = { showMap = true }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("Map") }
+        }
+        val below = PaddingValues(bottom = contentPadding.calculateBottomPadding())
+        if (showMap) {
+            JobsMapView(state, isOwner = role == Role.Owner, contentPadding = below, onOpenJob = onOpenJob)
+        } else {
+            JobsList(state, role, userId, below, onOpenJob, onSetStatus, onRetry)
+        }
+    }
+}
+
+@Composable
+private fun JobsList(
     state: JobsState,
     role: Role,
     userId: String,

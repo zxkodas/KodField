@@ -39,6 +39,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kod.field.account.FormState
 import app.kod.field.data.Role
 import app.kod.field.jobs.JobsViewModel
+import app.kod.field.push.NotificationPermissionEffect
+import app.kod.field.push.OpenRequests
 import kotlin.uuid.Uuid
 
 private enum class Tab(val label: String) { Jobs("Jobs"), Clients("Clients"), Team("Team") }
@@ -62,6 +64,8 @@ fun MainScreen(
     val editor by jobsVm.editor.collectAsStateWithLifecycle()
     val quotes by jobsVm.quotes.collectAsStateWithLifecycle()
     val documents by jobsVm.documents.collectAsStateWithLifecycle()
+    NotificationPermissionEffect()
+    val openJob by OpenRequests.openJob.collectAsStateWithLifecycle()
     val tabs = if (isOwner) Tab.entries else listOf(Tab.Jobs, Tab.Team)
     var tabIndex by rememberSaveable { mutableIntStateOf(0) }
     val tab = tabs[tabIndex.coerceIn(tabs.indices)]
@@ -101,8 +105,16 @@ fun MainScreen(
     fun pop() = setStack(stack.dropLast(1))
     fun replaceTop(route: String) = setStack(stack.dropLast(1) + route)
 
+    // A tapped notification opens its job on top of whatever is showing.
+    LaunchedEffect(openJob) {
+        openJob?.let {
+            OpenRequests.openJob.value = null
+            setStack(listOf("detail:$it"))
+        }
+    }
+
     // Routes: "detail:<job id>", "sign:<job id>", "job:<job id>" or "job:new" (form), "client:<id>" or
-    // "client:new".
+    // "client:new", "pin:<client id>".
     val current = stack.lastOrNull()
     if (current != null) {
         val (kind, id) = current.split(":", limit = 2).let { it[0] to it[1].takeIf { id -> id != "new" } }
@@ -137,6 +149,8 @@ fun MainScreen(
                                 onOpenQuote = { quoteId -> push("quote:${job.id}/${quoteId ?: "new"}") },
                                 onShareReport = jobsVm::shareReport,
                                 onOpenReport = jobsVm::openReport,
+                                onShareTracking = jobsVm::shareTrackingLink,
+                                onNewTrackingLink = { jobsVm.newTrackingLink(it) },
                                 onBack = ::pop,
                             )
                         }
@@ -208,10 +222,19 @@ fun MainScreen(
                         onAddClient = { push("client:new") },
                         onBack = ::pop,
                     )
+                    "pin" -> {
+                        val client = id?.let { state.client(it) }
+                        if (client == null) {
+                            EditorPage(title = "Set pin", onBack = ::pop) { EmptyMessage("This client is no longer available.") }
+                        } else {
+                            PinPage(client = client, editor = editor, onSave = { jobsVm.setClientPosition(client, it, ::pop) }, onBack = ::pop)
+                        }
+                    }
                     else -> ClientEditor(
                         client = id?.let { state.client(it) },
                         editor = editor,
                         onSave = { draft -> jobsVm.saveClient(id, draft) { pop() } },
+                        onSetPin = { client -> push("pin:${client.id}") },
                         onBack = ::pop,
                     )
                 }

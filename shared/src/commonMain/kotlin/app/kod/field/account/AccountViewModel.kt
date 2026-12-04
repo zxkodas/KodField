@@ -6,6 +6,7 @@ import app.kod.field.data.AccountRepository
 import app.kod.field.data.Member
 import app.kod.field.data.Membership
 import app.kod.field.data.Offline
+import app.kod.field.push.PushPlatform
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.ktor.client.plugins.HttpRequestTimeoutException
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface AccountScreen {
     data object Loading : AccountScreen
@@ -45,6 +47,9 @@ class AccountViewModel(private val repository: AccountRepository) : ViewModel() 
     val newInviteCode: StateFlow<String?> = _newInviteCode.asStateFlow()
 
     private var loadJob: Job? = null
+
+    /** The push token this app run registered, so sign-out can remove it. */
+    private var pushToken: String? = null
 
     /** A code-like business name the user already saw the warning for. */
     private var confirmedCodeLikeName: String? = null
@@ -126,8 +131,28 @@ class AccountViewModel(private val repository: AccountRepository) : ViewModel() 
     /** Signs out and wipes this phone's copy, including changes not sent yet (the screen warns first). */
     fun signOut() = submit {
         _newInviteCode.value = null
+        pushToken?.let { token ->
+            // Best effort: without it the old account could still get this phone's notifications.
+            withTimeoutOrNull(3_000) { runCatching { repository.deletePushToken(token) } }
+        }
+        pushToken = null
         repository.signOut()
         Offline.clear()
+    }
+
+    /** Once per app run, once the user is known, when this build has push. Errors are ignored. */
+    private fun registerPush() {
+        if (!PushPlatform.available || pushToken != null) return
+        viewModelScope.launch {
+            try {
+                val token = PushPlatform.token() ?: return@launch
+                repository.savePushToken(token)
+                pushToken = token
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun loadMembership() {
@@ -142,6 +167,7 @@ class AccountViewModel(private val repository: AccountRepository) : ViewModel() 
                     Offline.store.saveMembership(membership, members, onNewUser = { Offline.clear() })
                     AccountScreen.Ready(membership, members)
                 }
+                registerPush()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

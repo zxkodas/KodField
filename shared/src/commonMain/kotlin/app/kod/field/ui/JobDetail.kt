@@ -78,6 +78,8 @@ fun JobDetail(
     onOpenQuote: (String?) -> Unit,
     onShareReport: (Job) -> Unit,
     onOpenReport: (Job) -> Unit,
+    onShareTracking: (Job) -> Unit,
+    onNewTrackingLink: (Job) -> Unit,
     onBack: () -> Unit,
 ) {
     val zone = remember { TimeZone.currentSystemDefault() }
@@ -87,6 +89,7 @@ fun JobDetail(
     val uriHandler = LocalUriHandler.current
     var confirmCancel by remember { mutableStateOf(false) }
     var confirmFinish by remember { mutableStateOf(false) }
+    var confirmNewLink by remember { mutableStateOf(false) }
 
     fun open(uri: String) {
         try {
@@ -125,13 +128,22 @@ fun JobDetail(
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 val call = ContactLinks.phone(client?.phone)
-                val map = ContactLinks.map(client?.address)
+                val position = client?.position
+                val map = if (position != null) ContactLinks.navigate(position.latitude, position.longitude) else ContactLinks.map(client?.address)
                 if (call != null || map != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         call?.let { OutlinedButton(onClick = { open(it) }) { Text("Call") } }
                         map?.let { OutlinedButton(onClick = { open(it) }) { Text("Open in Maps") } }
                     }
                 }
+            }
+        }
+
+        // The client's tracking page: the owner and the assigned worker can share it.
+        if (job.trackingToken != null && (isOwner || job.assignedTo == userId)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { onShareTracking(job) }) { Text("Share tracking link") }
+                if (isOwner) OutlinedButton(onClick = { confirmNewLink = true }) { Text("New tracking link") }
             }
         }
 
@@ -226,6 +238,21 @@ fun JobDetail(
                 }) { Text("Finish anyway") }
             },
             dismissButton = { TextButton(onClick = { confirmFinish = false }) { Text("Go back") } },
+        )
+    }
+
+    if (confirmNewLink) {
+        AlertDialog(
+            onDismissRequest = { confirmNewLink = false },
+            title = { Text("Make a new tracking link?") },
+            text = { Text("The old link will stop working.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmNewLink = false
+                    onNewTrackingLink(job)
+                }) { Text("New link") }
+            },
+            dismissButton = { TextButton(onClick = { confirmNewLink = false }) { Text("Go back") } },
         )
     }
 

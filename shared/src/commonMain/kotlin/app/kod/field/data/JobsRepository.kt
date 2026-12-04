@@ -113,6 +113,10 @@ class JobsRepository(private val client: SupabaseClient) {
         client.from("jobs").update(draft.toJson()) { filter { eq("id", id) } }
     }
 
+    /** Owners only. Turns the old link off and returns the new token. */
+    suspend fun newTrackingLink(jobId: String): String =
+        client.postgrest.rpc("new_tracking_link", buildJsonObject { put("job_id", jobId) }).decodeAs<String>()
+
     suspend fun setStatus(jobId: String, status: JobStatus) {
         client.postgrest.rpc(
             "set_job_status",
@@ -400,6 +404,8 @@ class JobsRepository(private val client: SupabaseClient) {
         put("name", name.trim())
         put("phone", phone.trim().ifEmpty { null })
         put("address", address.trim().ifEmpty { null })
+        put("latitude", latitude)
+        put("longitude", longitude)
     }
 
     private fun JobDraft.toJson(): JsonObject = buildJsonObject {
@@ -421,6 +427,7 @@ class JobsRepository(private val client: SupabaseClient) {
         @SerialName("scheduled_start") val scheduledStart: String,
         @SerialName("scheduled_end") val scheduledEnd: String,
         val status: String,
+        @SerialName("tracking_token") val trackingToken: String? = null,
     ) {
         fun toJob() = Job(
             id = id,
@@ -431,6 +438,7 @@ class JobsRepository(private val client: SupabaseClient) {
             start = Instant.parse(scheduledStart),
             end = Instant.parse(scheduledEnd),
             status = JobStatus.fromKey(status),
+            trackingToken = trackingToken,
         )
     }
 
@@ -440,8 +448,10 @@ class JobsRepository(private val client: SupabaseClient) {
         val name: String,
         val phone: String? = null,
         val address: String? = null,
+        val latitude: Double? = null,
+        val longitude: Double? = null,
     ) {
-        fun toClient() = Client(id, name, phone, address)
+        fun toClient() = Client(id, name, phone, address, latitude, longitude)
     }
 
     @Serializable
@@ -539,8 +549,8 @@ class JobsRepository(private val client: SupabaseClient) {
             "id, job_id, number, status, currency, tax_rate_bp, notes, valid_until, subtotal_cents, tax_cents, total_cents, created_at"
         const val LOGO_BUCKET = "company-logos"
         const val JOB_COLUMNS =
-            "id, client_id, assigned_to, title, description, scheduled_start, scheduled_end, status"
-        const val CLIENT_COLUMNS = "id, name, phone, address"
+            "id, client_id, assigned_to, title, description, scheduled_start, scheduled_end, status, tracking_token"
+        const val CLIENT_COLUMNS = "id, name, phone, address, latitude, longitude"
         const val PHOTO_BUCKET = "job-photos"
         val LINK_LIFETIME = 1.hours
         val LINK_MIN_LEFT = 10.minutes

@@ -53,7 +53,7 @@ class LocalStore(private val db: LocalDatabase) {
     ) { snapshot, clients, members, loaded ->
         Cached(
             snapshot = snapshot,
-            clients = clients.map { Client(it.id, it.name, it.phone, it.address) },
+            clients = clients.map { Client(it.id, it.name, it.phone, it.address, it.latitude, it.longitude) },
             members = members.map { Member(it.userId, it.displayName, it.role.toRole()) },
             loaded = loaded != null,
         )
@@ -76,9 +76,9 @@ class LocalStore(private val db: LocalDatabase) {
     ) {
         cache.replaceAll(
             jobs = jobs.map {
-                JobEntity(it.id, it.clientId, it.assignedTo, it.title, it.description, it.start.toString(), it.end.toString(), it.status.key)
+                JobEntity(it.id, it.clientId, it.assignedTo, it.title, it.description, it.start.toString(), it.end.toString(), it.status.key, it.trackingToken)
             },
-            clients = clients.map { ClientEntity(it.id, it.name, it.phone, it.address) },
+            clients = clients.map { ClientEntity(it.id, it.name, it.phone, it.address, it.latitude, it.longitude) },
             members = members.map { it.toEntity() },
             checklist = checklist.map { ChecklistEntity(it.id, it.jobId, it.text, it.done, it.position) },
             photos = photos.map { PhotoEntity(it.id, it.jobId, it.kind.key, it.path, it.url) },
@@ -168,6 +168,11 @@ class LocalStore(private val db: LocalDatabase) {
         if (seqs.isNotEmpty()) outbox.delete(seqs)
     }
 
+    /** A small saved flag (for example "the notification question was asked"). */
+    suspend fun flag(key: String): String? = cache.meta(key)
+
+    suspend fun setFlag(key: String, value: String) = cache.putMeta(MetaEntity(key, value))
+
     /** Wipes everything: the copies, the queue and the membership. */
     suspend fun clearAll() {
         outbox.clearAll()
@@ -189,6 +194,7 @@ class LocalStore(private val db: LocalDatabase) {
         start = Instant.parse(start),
         end = Instant.parse(end),
         status = JobStatus.fromKey(status),
+        trackingToken = trackingToken,
     )
 
     private fun Member.toEntity() = MemberEntity(userId, displayName, if (role == Role.Owner) "owner" else "worker")

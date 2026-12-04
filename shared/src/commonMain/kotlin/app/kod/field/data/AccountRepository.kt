@@ -1,5 +1,6 @@
 package app.kod.field.data
 
+import app.kod.field.jobs.ContactLinks
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
@@ -37,7 +38,7 @@ class AccountRepository(private val client: SupabaseClient) {
 
     /** Returns true when the account is ready to use, false when the email must be confirmed first. */
     suspend fun signUp(email: String, password: String): Boolean {
-        client.auth.signUpWith(Email) {
+        client.auth.signUpWith(Email, redirectUrl = ContactLinks.CONFIRMED_PAGE) {
             this.email = email.trim()
             this.password = password
         }
@@ -49,6 +50,15 @@ class AccountRepository(private val client: SupabaseClient) {
             this.email = email.trim()
             this.password = password
         }
+    }
+
+    /** Registers this phone for push notifications; a phone that switches accounts moves its token. */
+    suspend fun savePushToken(token: String) {
+        client.postgrest.rpc("save_push_token", buildJsonObject { put("token", token) })
+    }
+
+    suspend fun deletePushToken(token: String) {
+        client.postgrest.rpc("delete_push_token", buildJsonObject { put("token", token) })
     }
 
     suspend fun signOut() = client.auth.signOut()
