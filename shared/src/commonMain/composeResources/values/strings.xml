@@ -309,6 +309,7 @@
     <string name="quotes_new">New quote</string>
     <string name="checklist_title">Checklist</string>
     <string name="checklist_remove">Remove</string>
+    <string name="checklist_delete_title">Remove this step?</string>
     <string name="checklist_add_hint">Add a step</string>
     <string name="checklist_add">Add</string>
 

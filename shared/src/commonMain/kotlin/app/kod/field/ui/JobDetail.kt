@@ -403,6 +403,22 @@ private fun ChecklistSection(
 ) {
     if (items.isEmpty() && !canEdit) return
     var newItem by rememberSaveable { mutableStateOf("") }
+    // The delete icon sits next to the tick target, so a slip must not lose a step.
+    var pendingDelete by remember { mutableStateOf<ChecklistItem?>(null) }
+    pendingDelete?.let { item ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(stringResource(Res.string.checklist_delete_title)) },
+            text = { Text(item.text) },
+            confirmButton = {
+                DangerButton(stringResource(Res.string.checklist_remove)) {
+                    pendingDelete = null
+                    onDelete(item)
+                }
+            },
+            dismissButton = { QuietButton(stringResource(Res.string.action_cancel)) { pendingDelete = null } },
+        )
+    }
 
     fun add() {
         if (onAdd(newItem)) newItem = ""
@@ -424,7 +440,7 @@ private fun ChecklistSection(
                 enabled = canTick,
                 trailing = if (canEdit) {
                     {
-                        IconButton(onClick = { onDelete(item) }) {
+                        IconButton(onClick = { pendingDelete = item }) {
                             KodIcon(KodIcons.Delete, contentDescription = stringResource(Res.string.checklist_remove))
                         }
                     }

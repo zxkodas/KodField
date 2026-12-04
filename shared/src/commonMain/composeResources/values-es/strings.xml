@@ -312,6 +312,7 @@
     <string name="quotes_new">Nuevo presupuesto</string>
     <string name="checklist_title">Lista de pasos</string>
     <string name="checklist_remove">Quitar</string>
+    <string name="checklist_delete_title">¿Quitar este paso?</string>
     <string name="checklist_add_hint">Agregar un paso</string>
     <string name="checklist_add">Agregar</string>
 
