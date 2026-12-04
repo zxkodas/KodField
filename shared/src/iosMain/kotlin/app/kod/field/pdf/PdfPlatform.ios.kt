@@ -2,6 +2,7 @@
 
 package app.kod.field.pdf
 
+import app.kod.field.presentShareSheet
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -19,8 +20,6 @@ import platform.Foundation.NSUserDomainMask
 import platform.Foundation.create
 import platform.UIKit.NSFontAttributeName
 import platform.UIKit.NSForegroundColorAttributeName
-import platform.UIKit.UIActivityViewController
-import platform.UIKit.UIApplication
 import platform.UIKit.UIBezierPath
 import platform.UIKit.UIColor
 import platform.UIKit.UIFont
@@ -30,7 +29,6 @@ import platform.UIKit.UIGraphicsPDFRenderer
 import platform.UIKit.UIGraphicsPDFRendererContext
 import platform.UIKit.UIGraphicsPDFRendererFormat
 import platform.UIKit.UIImage
-import platform.UIKit.UIViewController
 import platform.UIKit.drawAtPoint
 import platform.UIKit.sizeWithAttributes
 
@@ -140,18 +138,9 @@ internal actual fun pdfDir(): String {
 }
 
 /** Share and open both show the system sheet, which offers Mail, WhatsApp, Files and a preview. */
-private fun presentShareSheet(path: String) {
-    val root = UIApplication.sharedApplication.keyWindow?.rootViewController ?: return
-    var top: UIViewController = root
-    while (true) top = top.presentedViewController ?: break
-    val sheet = UIActivityViewController(activityItems = listOf(NSURL.fileURLWithPath(path)), applicationActivities = null)
-    sheet.popoverPresentationController?.sourceView = top.view
-    top.presentViewController(sheet, animated = true, completion = null)
-}
-
-actual fun sharePdf(path: String, subject: String) = presentShareSheet(path)
+actual fun sharePdf(path: String, subject: String) = presentShareSheet(listOf(NSURL.fileURLWithPath(path)))
 
 actual fun openPdf(path: String): Boolean {
-    presentShareSheet(path)
+    presentShareSheet(listOf(NSURL.fileURLWithPath(path)))
     return true
 }
