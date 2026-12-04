@@ -95,11 +95,11 @@ select is(public.track_job((select token from tokens where name = 'j1')) -> 'com
 select is(public.track_job((select token from tokens where name = 'j1')) -> 'company' ->> 'phone', '+54 11 5555-0000', 'the business phone');
 select is(public.track_job((select token from tokens where name = 'j1')) -> 'company' ->> 'logo_path',
   '10000000-0000-0000-0000-00000000000a/logo-1.png', 'the logo path');
-select unlike(public.track_job((select token from tokens where name = 'j1'))::text, '%tracking_token%', 'the token is not in the answer');
-select unlike(public.track_job((select token from tokens where name = 'j1'))::text, '%"address"%', 'there is no address key');
-select unlike(public.track_job((select token from tokens where name = 'j1'))::text, '%secret description%', 'the description is not in the answer');
-select unlike(public.track_job((select token from tokens where name = 'j1'))::text, '%Calle Falsa%', 'the client''s address is not in the answer');
-select unlike(public.track_job((select token from tokens where name = 'j1'))::text, '%555-CLIENT%', 'the client''s phone is not in the answer');
+select ok(public.track_job((select token from tokens where name = 'j1'))::text not like '%tracking_token%', 'the token is not in the answer');
+select ok(public.track_job((select token from tokens where name = 'j1'))::text not like '%"address"%', 'there is no address key');
+select ok(public.track_job((select token from tokens where name = 'j1'))::text not like '%secret description%', 'the description is not in the answer');
+select ok(public.track_job((select token from tokens where name = 'j1'))::text not like '%Calle Falsa%', 'the client''s address is not in the answer');
+select ok(public.track_job((select token from tokens where name = 'j1'))::text not like '%555-CLIENT%', 'the client''s phone is not in the answer');
 select is(jsonb_typeof(public.track_job((select token from tokens where name = 'j1')) -> 'checklist'), 'null',
   'no checklist until the job is done');
 select is(jsonb_typeof(public.track_job((select token from tokens where name = 'j1')) -> 'signature'), 'null',
