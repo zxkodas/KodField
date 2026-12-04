@@ -80,6 +80,11 @@ private class IosPdfCanvas(private val context: UIGraphicsPDFRendererContext) : 
         UIBezierPath.bezierPathWithRect(rect(x, y, w, h)).fill()
     }
 
+    override fun fillRoundRect(x: Float, y: Float, w: Float, h: Float, radius: Float, color: Long) {
+        color(color).setFill()
+        UIBezierPath.bezierPathWithRoundedRect(rect(x, y, w, h), cornerRadius = radius.toDouble()).fill()
+    }
+
     override fun strokeRect(x: Float, y: Float, w: Float, h: Float, width: Float, color: Long) {
         color(color).setStroke()
         UIBezierPath.bezierPathWithRect(rect(x, y, w, h)).apply { lineWidth = width.toDouble() }.stroke()

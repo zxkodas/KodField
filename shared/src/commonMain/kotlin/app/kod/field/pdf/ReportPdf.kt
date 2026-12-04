@@ -60,10 +60,11 @@ object ReportPdf {
                     add(StyledText(job.title, PdfStyles.body.copy(bold = true)))
                     add(StyledText("${labels[Res.string.pdf_when]}: ${labels.longDate(start.date)}, ${Schedule.timeWindow(job.start, job.end, data.zone)}", PdfStyles.body))
                     data.technician?.let { add(StyledText("${labels[Res.string.pdf_technician]}: $it", PdfStyles.body)) }
-                    add(StyledText("${labels[Res.string.pdf_status]}: ${labels.status(job.status)}", PdfStyles.body))
                 },
             ),
         )
+        space(4f)
+        statusRow("${labels[Res.string.pdf_status]}:", labels.status(job.status), job.status)
 
         job.description?.takeIf { it.isNotBlank() }?.let { description ->
             space(SECTION_GAP)

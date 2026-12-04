@@ -71,6 +71,10 @@ private class AndroidPdfCanvas(private val document: PdfDocument) : PdfCanvas {
         page.canvas.drawRect(x, y, x + w, y + h, fill.apply { this.color = color.toInt() })
     }
 
+    override fun fillRoundRect(x: Float, y: Float, w: Float, h: Float, radius: Float, color: Long) {
+        page.canvas.drawRoundRect(RectF(x, y, x + w, y + h), radius, radius, fill.apply { this.color = color.toInt() })
+    }
+
     override fun strokeRect(x: Float, y: Float, w: Float, h: Float, width: Float, color: Long) {
         page.canvas.drawRect(x, y, x + w, y + h, stroke(width, color))
     }

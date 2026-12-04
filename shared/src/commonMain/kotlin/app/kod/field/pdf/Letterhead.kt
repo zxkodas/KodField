@@ -48,6 +48,22 @@ fun PdfLayout.standardFooter(leftText: String, labels: PdfLabels) {
     canvas.drawText(pageText, right - pageWidth, top, PdfStyles.footer)
 }
 
+/** "Label:" followed by [text] in a small rounded tag in the status's own colours, like the app's status chip. */
+fun PdfLayout.statusRow(label: String, text: String, status: app.kod.field.jobs.JobStatus) {
+    val labelStyle = PdfStyles.body.copy(bold = true)
+    val chipStyle = PdfStyle(9f, bold = true, color = PdfColors.status(status).second)
+    val padX = 7f
+    val padY = 2.5f
+    val height = canvas.lineHeight(chipStyle) + 2 * padY
+    ensureSpace(height)
+    val labelText = "$label "
+    canvas.drawText(label, left, y + (height - canvas.lineHeight(labelStyle)) / 2, labelStyle)
+    val chipX = left + canvas.textWidth(labelText, labelStyle)
+    canvas.fillRoundRect(chipX, y, canvas.textWidth(text, chipStyle) + 2 * padX, height, 4f, PdfColors.status(status).first)
+    canvas.drawText(text, chipX + padX, y + padY, chipStyle)
+    y += height
+}
+
 /** A bold section title, kept on the same page as the [following] space after it. */
 fun PdfLayout.section(title: String, following: Float = 0f) {
     val height = canvas.lineHeight(PdfStyles.heading)

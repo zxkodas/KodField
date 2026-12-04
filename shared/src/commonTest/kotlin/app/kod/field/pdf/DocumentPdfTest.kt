@@ -88,7 +88,7 @@ class DocumentPdfTest {
         val texts = canvas.texts.map { it.text }
         listOf(
             "JOB REPORT", "3 Dec 2026", "Laura Gomez", "Fix AC", "When: 3 Dec 2026, 12:00–14:00", "Technician: Walter",
-            "Status: Done", "Work requested", "Not cooling", "Checklist (1/2 done)", "Clean filters", "Check gas", "Before",
+            "Status:", "Done","Work requested", "Not cooling", "Checklist (1/2 done)", "Clean filters", "Check gas", "Before",
             "Client signature", "Not signed",
         ).forEach { assertTrue(it in texts, "\"$it\" is on the report") }
         assertFalse("After" in texts, "no After heading without after photos")
