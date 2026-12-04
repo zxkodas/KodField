@@ -368,7 +368,9 @@ class JobsRepository(private val client: SupabaseClient) {
      * collection closes the channel.
      */
     fun companyChanges(companyId: String): Flow<LiveEvent> = channelFlow {
-        val channel = client.channel("company-$companyId")
+        // A name of its own: the previous channel for this company (a demo switch keeps the company but
+        // changes the user) may still be closing, and a shared topic would take the new one down with it.
+        val channel = client.channel("company-$companyId-${kotlin.random.Random.nextInt().toUInt()}")
         // The change flows must be set up before subscribing.
         val changes = listOf("jobs", "clients", "members", "checklist_items", "photos", "signatures").map { table ->
             channel.postgresChangeFlow<PostgresAction>(schema = "public") {
