@@ -94,7 +94,8 @@ class LocalStore(private val db: LocalDatabase) {
     /** The membership and team saved at the last online start, or null. */
     suspend fun membership(): Pair<Membership, List<Member>>? {
         val row = cache.membership() ?: return null
-        val membership = Membership(row.userId, row.companyId, row.companyName, row.role.toRole(), row.displayName)
+        val demo = cache.meta(DEMO_EXPIRES)?.takeIf { it.isNotEmpty() }
+        val membership = Membership(row.userId, row.companyId, row.companyName, row.role.toRole(), row.displayName, demo)
         return membership to cache.membersOnce().map { Member(it.userId, it.displayName, it.role.toRole()) }
     }
 
@@ -113,6 +114,7 @@ class LocalStore(private val db: LocalDatabase) {
                 displayName = membership.displayName,
             ),
         )
+        cache.putMeta(MetaEntity(DEMO_EXPIRES, membership.demoExpiresAt.orEmpty()))
         cache.replaceMembers(members.map { it.toEntity() })
     }
 
@@ -203,6 +205,7 @@ class LocalStore(private val db: LocalDatabase) {
 
     private companion object {
         const val LOADED = "loaded"
+        const val DEMO_EXPIRES = "demo_expires_at"
         const val CLOCK_OFFSET = "clock_offset_ms"
         const val COMPANY_PROFILE = "company_profile"
         const val LOGO_CACHED_PATH = "logo_cached_path"

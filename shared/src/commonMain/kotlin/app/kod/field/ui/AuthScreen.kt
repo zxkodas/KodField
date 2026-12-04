@@ -1,6 +1,7 @@
 package app.kod.field.ui
 
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -10,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.intl.Locale
 import app.kod.field.account.FormState
 import app.kod.field.account.Validation
 import app.kod.field.resources.*
@@ -21,7 +23,9 @@ fun AuthScreen(
     onSignIn: (email: String, password: String) -> Unit,
     onSignUp: (email: String, password: String) -> Unit,
     onModeChange: () -> Unit,
+    onTryDemo: (lang: String) -> Unit,
 ) {
+    val language = Locale.current.language
     var creating by rememberSaveable { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
     val password = rememberTextFieldState()
@@ -34,6 +38,13 @@ fun AuthScreen(
 
     FormPage {
         Text(stringResource(Res.string.app_title), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
+        PrimaryButton(stringResource(Res.string.auth_try_demo), form.busy) { onTryDemo(language) }
+        Text(
+            stringResource(Res.string.auth_demo_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        HorizontalDivider()
         Text(
             stringResource(if (creating) Res.string.auth_create_title else Res.string.auth_sign_in_title),
             style = MaterialTheme.typography.titleMedium,

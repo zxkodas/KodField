@@ -49,6 +49,7 @@ private fun AccountFlow() {
             onSignIn = vm::signIn,
             onSignUp = vm::signUp,
             onModeChange = vm::clearFormMessages,
+            onTryDemo = vm::tryDemo,
         )
         is AccountScreen.NeedsCompany -> SetupScreen(
             email = s.email,
@@ -68,6 +69,7 @@ private fun AccountFlow() {
             onCreateInvite = vm::createInvite,
             onDismissInvite = vm::dismissInvite,
             onSignOut = vm::signOut,
+            onSwitchDemo = vm::switchDemoRole,
         )
         is AccountScreen.LoadFailed -> FormPage {
             Text(s.error.message.get(), style = MaterialTheme.typography.bodyLarge)

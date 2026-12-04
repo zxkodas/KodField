@@ -1,5 +1,6 @@
 package app.kod.field.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -66,6 +68,7 @@ fun MainScreen(
     onCreateInvite: () -> Unit,
     onDismissInvite: () -> Unit,
     onSignOut: () -> Unit,
+    onSwitchDemo: (unsent: Int) -> Unit,
 ) {
     val membership = jobsVm.membership
     val isOwner = membership.role == Role.Owner
@@ -262,6 +265,7 @@ fun MainScreen(
                     Header(
                         company = state.company?.name ?: membership.companyName,
                         subtitle = "${membership.displayName} · ${membership.role.label()}",
+                        demo = membership.isDemo,
                         indicator = { SyncIndicator(state.live, state.sync, onOpenRefused = { showRefused = true }) },
                     )
                     PrimaryTabRow(selectedTabIndex = tabs.indexOf(tab)) {
@@ -305,6 +309,7 @@ fun MainScreen(
                     onCreateInvite = onCreateInvite,
                     onDismissInvite = onDismissInvite,
                     onOpenBusiness = { push("business:me") },
+                    onSwitchDemo = { onSwitchDemo(state.sync.waiting + state.sync.refused.sumOf { it.items.size }) },
                     onSignOut = {
                         val unsent = state.sync.waiting + state.sync.refused.sumOf { it.items.size }
                         if (unsent > 0) confirmSignOut = unsent else onSignOut()
@@ -330,7 +335,7 @@ fun MainScreen(
 }
 
 @Composable
-private fun Header(company: String, subtitle: String, indicator: @Composable () -> Unit) {
+private fun Header(company: String, subtitle: String, demo: Boolean, indicator: @Composable () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -338,6 +343,17 @@ private fun Header(company: String, subtitle: String, indicator: @Composable () 
         Column(Modifier.weight(1f)) {
             Text(company, style = MaterialTheme.typography.titleLarge)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (demo) {
+            Text(
+                stringResource(Res.string.demo_chip),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier
+                    .padding(end = 8.dp)
+                    .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(50))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
         }
         indicator()
     }

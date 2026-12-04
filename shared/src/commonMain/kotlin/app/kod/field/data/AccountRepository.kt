@@ -5,6 +5,7 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
+import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
@@ -23,7 +24,11 @@ data class Membership(
     val companyName: String,
     val role: Role,
     val displayName: String,
-)
+    /** When the demo business is deleted; null for a real business. */
+    val demoExpiresAt: String? = null,
+) {
+    val isDemo: Boolean get() = demoExpiresAt != null
+}
 
 data class Member(val userId: String, val displayName: String, val role: Role)
 
@@ -63,11 +68,41 @@ class AccountRepository(private val client: SupabaseClient) {
 
     suspend fun signOut() = client.auth.signOut()
 
+    // Demo --------------------------------------------------------------------------------------
+
+    /** Signs in as a new anonymous user and gets a sample business of their own. */
+    suspend fun startDemo(lang: String) {
+        client.auth.signInAnonymously()
+        try {
+            client.postgrest.rpc("start_demo", buildJsonObject { put("lang", lang) })
+        } catch (e: Exception) {
+            // No business came of it, so don't keep an empty anonymous session.
+            runCatching { client.auth.signOut() }
+            throw e
+        }
+    }
+
+    suspend fun demoWorkerCode(): String = client.postgrest.rpc("demo_worker_code").decodeAs<String>()
+
+    suspend fun claimDemoWorker(code: String) {
+        client.postgrest.rpc("claim_demo_worker", buildJsonObject { put("code", code) })
+    }
+
+    fun currentSession(): UserSession? = client.auth.currentSessionOrNull()
+
+    /** Drops the session on this phone only; the user stays valid on the server. */
+    suspend fun forgetSession() = client.auth.clearSession()
+
+    suspend fun useSession(session: UserSession) = client.auth.importSession(session)
+
+    /** Starts a new anonymous user (the demo's worker). */
+    suspend fun signInAnonymously() = client.auth.signInAnonymously()
+
     /** The signed-in user's company, or null if they haven't created or joined one yet. */
     suspend fun membership(): Membership? {
         val userId = client.auth.currentUserOrNull()?.id ?: return null
         val row = client.from("members")
-            .select(Columns.raw("user_id, company_id, role, display_name, companies(name)")) {
+            .select(Columns.raw("user_id, company_id, role, display_name, companies(name, demo_expires_at)")) {
                 filter { eq("user_id", userId) }
             }
             .decodeSingleOrNull<MemberRow>()
@@ -78,6 +113,7 @@ class AccountRepository(private val client: SupabaseClient) {
             companyName = row.company.name,
             role = row.role.toRole(),
             displayName = row.displayName,
+            demoExpiresAt = row.company.demoExpiresAt,
         )
     }
 
@@ -124,7 +160,7 @@ class AccountRepository(private val client: SupabaseClient) {
     )
 
     @Serializable
-    private data class CompanyName(val name: String)
+    private data class CompanyName(val name: String, @SerialName("demo_expires_at") val demoExpiresAt: String? = null)
 
     @Serializable
     private data class MemberListRow(

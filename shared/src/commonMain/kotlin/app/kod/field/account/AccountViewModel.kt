@@ -4,6 +4,8 @@ import app.kod.field.resources.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kod.field.data.AccountRepository
+import app.kod.field.data.DemoSessions
+import app.kod.field.data.Role
 import app.kod.field.data.Member
 import app.kod.field.data.Membership
 import app.kod.field.data.Offline
@@ -50,6 +52,11 @@ class AccountViewModel(private val repository: AccountRepository) : ViewModel() 
 
     private var loadJob: Job? = null
 
+    private val demoSessions = DemoSessions()
+
+    /** True while the demo starts or switches person: the session changes several times, and the screens must not flash. */
+    private var changingSession = false
+
     /** The push token this app run registered, so sign-out can remove it. */
     private var pushToken: String? = null
 
@@ -60,8 +67,8 @@ class AccountViewModel(private val repository: AccountRepository) : ViewModel() 
         viewModelScope.launch {
             repository.sessionStatus.collect { status ->
                 when (status) {
-                    is SessionStatus.Authenticated -> loadMembership()
-                    is SessionStatus.NotAuthenticated -> {
+                    is SessionStatus.Authenticated -> if (!changingSession) loadMembership()
+                    is SessionStatus.NotAuthenticated -> if (!changingSession) {
                         loadJob?.cancel()
                         _screen.value = AccountScreen.SignedOut
                     }
@@ -124,6 +131,65 @@ class AccountViewModel(private val repository: AccountRepository) : ViewModel() 
         }
     }
 
+    /** Starts a sample business for someone without an account. [lang] picks the language of its data. */
+    fun tryDemo(lang: String) {
+        if (_form.value.busy) return
+        changingSession = true
+        submit {
+            try {
+                repository.startDemo(lang)
+                repository.currentSession()?.let { demoSessions.save(Role.Owner, it) }
+            } finally {
+                changingSession = false
+            }
+            loadMembership()
+        }
+    }
+
+    /**
+     * Switches between the demo's owner and its worker. [unsent] is how many changes this phone still
+     * has to send: they belong to the person being left, so the switch waits until there are none.
+     */
+    fun switchDemoRole(unsent: Int) {
+        val ready = _screen.value as? AccountScreen.Ready ?: return
+        if (!ready.membership.isDemo) return
+        if (unsent > 0) return fail(AccountError.DemoWaitSync)
+        val from = ready.membership.role
+        val to = if (from == Role.Owner) Role.Worker else Role.Owner
+        changingSession = true
+        submit {
+            try {
+                pushToken?.let { token -> withTimeoutOrNull(3_000) { runCatching { repository.deletePushToken(token) } } }
+                pushToken = null
+                repository.currentSession()?.let { demoSessions.save(from, it) }
+                val saved = demoSessions.load(to)
+                if (saved != null) {
+                    repository.forgetSession()
+                    Offline.clear()
+                    repository.useSession(saved)
+                } else {
+                    // First time as the worker: ask for a code as the owner, then become a new user with it.
+                    val code = repository.demoWorkerCode()
+                    repository.forgetSession()
+                    Offline.clear()
+                    try {
+                        repository.signInAnonymously()
+                        repository.claimDemoWorker(code)
+                    } catch (e: Exception) {
+                        // Go back to the owner rather than staying signed in as nobody.
+                        runCatching { repository.forgetSession() }
+                        demoSessions.load(from)?.let { runCatching { repository.useSession(it) } }
+                        throw e
+                    }
+                    repository.currentSession()?.let { demoSessions.save(to, it) }
+                }
+            } finally {
+                changingSession = false
+            }
+            loadMembership()
+        }
+    }
+
     fun createInvite() = submit { _newInviteCode.value = repository.createInvite() }
 
     fun dismissInvite() {
@@ -138,8 +204,30 @@ class AccountViewModel(private val repository: AccountRepository) : ViewModel() 
             withTimeoutOrNull(3_000) { runCatching { repository.deletePushToken(token) } }
         }
         pushToken = null
-        repository.signOut()
+        val demo = (_screen.value as? AccountScreen.Ready)?.membership?.isDemo == true
+        changingSession = demo
+        try {
+            repository.signOut()
+            if (demo) leaveOtherDemoPerson()
+        } finally {
+            changingSession = false
+        }
         Offline.clear()
+        demoSessions.clear()
+        if (demo) _screen.value = AccountScreen.SignedOut
+    }
+
+    /** Signs out the saved demo sessions too (the current one is already out), so none stays valid. Best effort. */
+    private suspend fun leaveOtherDemoPerson() {
+        for (role in Role.entries) {
+            val saved = demoSessions.load(role) ?: continue
+            runCatching {
+                withTimeoutOrNull(3_000) {
+                    repository.useSession(saved)
+                    repository.signOut()
+                }
+            }
+        }
     }
 
     /** Once per app run, once the user is known, when this build has push. Errors are ignored. */

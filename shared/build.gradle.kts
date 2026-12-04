@@ -103,6 +103,7 @@ kotlin {
                 implementation(libs.lifecycle.viewmodel.compose)
                 implementation(project.dependencies.platform(libs.supabase.bom))
                 implementation(libs.supabase.auth)
+                implementation(libs.multiplatform.settings)
                 implementation(libs.supabase.postgrest)
                 implementation(libs.supabase.realtime)
                 implementation(libs.kotlinx.datetime)

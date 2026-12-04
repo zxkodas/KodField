@@ -40,10 +40,28 @@ fun TeamScreen(
     onDismissInvite: () -> Unit,
     onOpenBusiness: () -> Unit,
     onSignOut: () -> Unit,
+    onSwitchDemo: () -> Unit,
 ) {
     val isOwner = membership.role == Role.Owner
+    val demo = membership.isDemo
 
     FormPage(modifier = Modifier.padding(contentPadding)) {
+        if (demo) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(Res.string.demo_card_title), style = MaterialTheme.typography.titleSmall)
+                    membership.demoExpiresAt?.let {
+                        Text(stringResource(Res.string.demo_expires, it.take(10)), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    OutlinedButton(onClick = onSwitchDemo, enabled = !form.busy, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(if (isOwner) Res.string.demo_switch_worker else Res.string.demo_switch_owner))
+                    }
+                }
+            }
+        }
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             modifier = Modifier.fillMaxWidth(),
@@ -74,16 +92,24 @@ fun TeamScreen(
         }
 
         if (isOwner) {
-            Text(
-                stringResource(Res.string.team_invite_help),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            PrimaryButton(stringResource(Res.string.team_invite_button), form.busy, onCreateInvite)
+            if (demo) {
+                Text(
+                    stringResource(Res.string.demo_invites_off),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text(
+                    stringResource(Res.string.team_invite_help),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                PrimaryButton(stringResource(Res.string.team_invite_button), form.busy, onCreateInvite)
+            }
             OutlinedButton(onClick = onOpenBusiness, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.team_business_details)) }
         }
         FormMessage(form)
-        OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.action_sign_out)) }
+        OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text(stringResource(if (demo) Res.string.action_leave_demo else Res.string.action_sign_out)) }
     }
 
     if (newInviteCode != null) {

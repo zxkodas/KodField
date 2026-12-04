@@ -394,4 +394,16 @@
     <string name="quote_delete_body">The quote is removed for good. Its number isn\'t used again.</string>
     <string name="map_ios_later">Map comes on iPhone later</string>
 
+    <string name="auth_try_demo">Try the demo</string>
+    <string name="auth_demo_hint">A sample business, just for you. No account needed.</string>
+    <string name="demo_chip">Demo</string>
+    <string name="demo_card_title">Demo business</string>
+    <string name="demo_expires">Deleted on %1$s</string>
+    <string name="demo_switch_worker">Switch to worker view</string>
+    <string name="demo_switch_owner">Switch to owner view</string>
+    <string name="demo_invites_off">Invites are off in the demo.</string>
+    <string name="action_leave_demo">Leave demo</string>
+    <string name="account_error_demo_only">That isn't available in the demo.</string>
+    <string name="account_error_demo_limit">The demo is busy right now. Try again later.</string>
+    <string name="account_error_demo_wait_sync">Wait until your changes are sent.</string>
 </resources>
