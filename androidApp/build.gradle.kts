@@ -14,7 +14,31 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 1
-        versionName = "0.1.0-dev"
+        versionName = "1.0.0"
+    }
+
+    signingConfigs {
+        create("release") {
+            val path = System.getenv("KOD_KEYSTORE_PATH")
+            if (path != null) {
+                storeFile = file(path)
+                storePassword = System.getenv("KOD_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KOD_KEY_ALIAS")
+                keyPassword = System.getenv("KOD_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Without the signing environment variables (local builds) fall back to the debug key.
+            val signed = listOf("KOD_KEYSTORE_PATH", "KOD_KEYSTORE_PASSWORD", "KOD_KEY_ALIAS", "KOD_KEY_PASSWORD")
+                .all { !System.getenv(it).isNullOrEmpty() }
+            signingConfig = signingConfigs.getByName(if (signed) "release" else "debug")
+        }
     }
 
     compileOptions {
