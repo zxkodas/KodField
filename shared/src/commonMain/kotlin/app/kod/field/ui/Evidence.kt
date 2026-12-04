@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -91,30 +92,44 @@ fun PhotosSection(
         val list = photos(kind)
         val uploading = uploads(kind)
         if (list.isEmpty() && uploading == 0 && !canAdd) return@forEach
-        Text(stringResource(if (kind == PhotoKind.Before) Res.string.photos_before else Res.string.photos_after), style = MaterialTheme.typography.titleSmall)
-        if (list.isNotEmpty() || uploading > 0) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            ) {
-                list.forEach { photo -> Thumbnail(photo, onClick = { viewing = photo }) }
-                repeat(uploading) {
-                    Box(ThumbnailShape, contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(28.dp))
+        SectionHeader(stringResource(if (kind == PhotoKind.Before) Res.string.photos_before else Res.string.photos_after))
+        KodCard(Modifier.padding(horizontal = 16.dp), contentPadding = false) {
+            if (list.isEmpty() && uploading == 0) {
+                EmptyState(stringResource(Res.string.photos_empty))
+            } else {
+                // Three to a row, square; the last row is padded so the cells keep their size.
+                val cells: List<Photo?> = list + List(uploading) { null }
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    cells.chunked(PHOTO_COLUMNS).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { photo ->
+                                if (photo != null) {
+                                    Thumbnail(photo, onClick = { viewing = photo }, modifier = Modifier.weight(1f))
+                                } else {
+                                    Box(ThumbnailShape.weight(1f), contentAlignment = Alignment.Center) {
+                                        CircularProgressIndicator(Modifier.size(28.dp))
+                                    }
+                                }
+                            }
+                            repeat(PHOTO_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
                     }
                 }
             }
-        }
-        if (canAdd) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = {
-                    pendingKind = kind
-                    camera.launch()
-                }) { Text(stringResource(Res.string.photo_take)) }
-                OutlinedButton(onClick = {
-                    pendingKind = kind
-                    gallery.launch()
-                }) { Text(stringResource(Res.string.photo_gallery)) }
+            if (canAdd) {
+                Row(
+                    Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SecondaryButton(stringResource(Res.string.photo_take), Modifier.weight(1f), KodIcons.Camera) {
+                        pendingKind = kind
+                        camera.launch()
+                    }
+                    SecondaryButton(stringResource(Res.string.photo_gallery), Modifier.weight(1f), KodIcons.Gallery) {
+                        pendingKind = kind
+                        gallery.launch()
+                    }
+                }
             }
         }
     }
@@ -132,15 +147,17 @@ fun PhotosSection(
     }
 }
 
+private const val PHOTO_COLUMNS = 3
+
 private val ThumbnailShape: Modifier
     @Composable get() = Modifier
-        .size(96.dp)
-        .clip(RoundedCornerShape(8.dp))
+        .aspectRatio(1f)
+        .clip(MaterialTheme.shapes.small)
         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
 
 @Composable
-private fun Thumbnail(photo: Photo, onClick: () -> Unit) {
-    Box {
+private fun Thumbnail(photo: Photo, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier) {
         PhotoImage(
             photo = photo,
             contentScale = ContentScale.Crop,
@@ -150,11 +167,11 @@ private fun Thumbnail(photo: Photo, onClick: () -> Unit) {
             Text(
                 stringResource(Res.string.photo_waiting),
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(4.dp)
-                    .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), MaterialTheme.shapes.extraSmall)
                     .padding(horizontal = 4.dp, vertical = 1.dp),
             )
         }
@@ -224,27 +241,34 @@ private fun PhotoViewer(photo: Photo, canDelete: Boolean, onDelete: () -> Unit, 
 @Composable
 fun SignatureSection(signature: Signature?, signedAt: String?, canSign: Boolean, onSign: () -> Unit) {
     if (signature == null && !canSign) return
-    Text(stringResource(Res.string.title_signature), style = MaterialTheme.typography.titleSmall)
-    if (signature != null) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            SignatureImage(
-                strokes = signature.strokes,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(signature.aspect)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)),
-            )
-            Text(
-                stringResource(Res.string.signature_signed_by, signature.signerName) + (signedAt?.let { " · $it" } ?: ""),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+    SectionHeader(stringResource(Res.string.title_signature))
+    KodCard(Modifier.padding(horizontal = 16.dp), contentPadding = false) {
+        if (signature != null) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SignatureImage(
+                    strokes = signature.strokes,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(signature.aspect)
+                        .clip(MaterialTheme.shapes.small)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small),
+                )
+                Text(
+                    stringResource(Res.string.signature_signed_by, signature.signerName) + (signedAt?.let { " · $it" } ?: ""),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (canSign) {
+                    SecondaryButton(stringResource(Res.string.signature_again), icon = KodIcons.Signature, onClick = onSign)
+                }
+            }
+        } else {
+            EmptyState(
+                title = stringResource(Res.string.signature_empty),
+                actionLabel = stringResource(Res.string.signature_get),
+                onAction = onSign,
             )
         }
-    }
-    if (canSign) {
-        OutlinedButton(onClick = onSign) { Text(stringResource(if (signature == null) Res.string.signature_get else Res.string.signature_again)) }
     }
 }
 

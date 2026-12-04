@@ -281,6 +281,16 @@
     <string name="detail_open_report">Open report</string>
     <string name="detail_edit">Edit job</string>
     <string name="detail_cancel_this">Cancel this job</string>
+    <string name="detail_more">More options</string>
+    <string name="detail_technician">Technician</string>
+    <string name="detail_address">Address</string>
+    <string name="detail_phone">Phone</string>
+    <string name="quotes_empty">No quotes yet</string>
+    <string name="quotes_empty_body">Create one to give the client a price.</string>
+    <string name="checklist_empty">No steps yet</string>
+    <string name="checklist_empty_body">Add steps below so the worker can tick them off.</string>
+    <string name="photos_empty">No photos yet</string>
+    <string name="signature_empty">Not signed yet</string>
     <string name="finish_dialog_title">Finish with steps left?</string>
     <plurals name="finish_dialog_body">
         <item quantity="one">%1$d checklist step isn't ticked.</item>

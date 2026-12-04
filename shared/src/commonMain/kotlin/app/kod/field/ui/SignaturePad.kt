@@ -75,13 +75,12 @@ fun SignaturePad(
             },
             style = MaterialTheme.typography.bodyLarge,
         )
+        KodCard(contentPadding = false) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(PAD_ASPECT)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp)),
+                .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium),
         ) {
             val ink = MaterialTheme.colorScheme.onSurface
             Canvas(
@@ -118,8 +117,9 @@ fun SignaturePad(
                 )
             }
         }
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = { strokes.clear() }, enabled = strokes.isNotEmpty()) { Text(stringResource(Res.string.signature_clear)) }
+            QuietButton(stringResource(Res.string.signature_clear), enabled = strokes.isNotEmpty()) { strokes.clear() }
         }
         Field(
             value = signerName,
@@ -131,9 +131,13 @@ fun SignaturePad(
         editor.error?.let {
             Text(it.message.get(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
-        Button(onClick = ::save, enabled = !editor.busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            Text(stringResource(if (editor.busy) Res.string.signature_saving else Res.string.signature_save))
-        }
+        PrimaryButton(
+            stringResource(if (editor.busy) Res.string.signature_saving else Res.string.signature_save),
+            busy = editor.busy,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            icon = KodIcons.Check,
+            onClick = ::save,
+        )
     }
 }
 

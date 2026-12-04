@@ -283,6 +283,16 @@
     <string name="detail_open_report">Abrir informe</string>
     <string name="detail_edit">Editar trabajo</string>
     <string name="detail_cancel_this">Cancelar este trabajo</string>
+    <string name="detail_more">Más opciones</string>
+    <string name="detail_technician">Técnico</string>
+    <string name="detail_address">Dirección</string>
+    <string name="detail_phone">Teléfono</string>
+    <string name="quotes_empty">Todavía no hay presupuestos</string>
+    <string name="quotes_empty_body">Creá uno para pasarle el precio al cliente.</string>
+    <string name="checklist_empty">Todavía no hay pasos</string>
+    <string name="checklist_empty_body">Agregá pasos abajo para que el técnico los tilde.</string>
+    <string name="photos_empty">Todavía no hay fotos</string>
+    <string name="signature_empty">Todavía sin firma</string>
     <string name="finish_dialog_title">¿Terminar con pasos pendientes?</string>
     <plurals name="finish_dialog_body">
         <item quantity="one">Queda %1$d paso sin tildar.</item>

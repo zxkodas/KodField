@@ -3,24 +3,33 @@ package app.kod.field.ui
 import app.kod.field.ui.components.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,10 +66,14 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
+/** Cards sit 16dp from the screen edges, like the job cards in the lists. */
+private val Gutter = Modifier.padding(horizontal = 16.dp)
+
 /**
  * One job: when and where, calling the client, the checklist, photos, the client's signature and
  * the status. Workers tick items, add photos, get the signature and move the status; owners also
- * edit the job, manage the checklist, delete photos and cancel.
+ * edit the job, manage the checklist, delete photos and cancel. The next status step is the one
+ * primary action, pinned at the bottom; the rest of the owner's actions live in the top bar menu.
  */
 @Composable
 fun JobDetail(
@@ -95,6 +108,7 @@ fun JobDetail(
     var confirmCancel by remember { mutableStateOf(false) }
     var confirmFinish by remember { mutableStateOf(false) }
     var confirmNewLink by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
 
     fun open(uri: String) {
         try {
@@ -104,129 +118,166 @@ fun JobDetail(
         }
     }
 
-    EditorPage(title = job.title, onBack = onBack) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatusChip(job.status)
-            val day = Schedule.dayLabel(job.start.toLocalDateTime(zone).date, Clock.System.todayIn(zone)).get()
-            Text(
-                "$day · ${Schedule.timeWindow(job.start, job.end, zone)}",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (isOwner) {
-            Text(
-                state.member(job.assignedTo)?.displayName.let {
-                    if (it == null) stringResource(Res.string.detail_assigned_nobody) else stringResource(Res.string.detail_assigned_to, it)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
+    val canShareTracking = job.trackingToken != null && (isOwner || job.assignedTo == userId)
+    val canCancel = isOwner && JobRules.canChangeStatus(role, userId, job, JobStatus.Cancelled)
+    val isDone = job.status == JobStatus.Done
+    val hasMenu = isOwner || canShareTracking || isDone
 
-        // Client and how to reach them
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(client?.name ?: stringResource(Res.string.detail_client), style = MaterialTheme.typography.titleMedium)
-                client?.address?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                client?.phone?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                val call = ContactLinks.phone(client?.phone)
-                val position = client?.position
-                val map = if (position != null) ContactLinks.navigate(position.latitude, position.longitude) else ContactLinks.map(client?.address)
-                if (call != null || map != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        call?.let { OutlinedButton(onClick = { open(it) }) { Text(stringResource(Res.string.detail_call)) } }
-                        map?.let { OutlinedButton(onClick = { open(it) }) { Text(stringResource(Res.string.detail_open_maps)) } }
+    Surface(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(title = stringResource(Res.string.title_job), onBack = onBack) {
+                if (hasMenu) {
+                    Box {
+                        IconButton(onClick = { menuOpen = true }) {
+                            KodIcon(KodIcons.More, contentDescription = stringResource(Res.string.detail_more))
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            if (isOwner) {
+                                MenuItem(Res.string.detail_edit, KodIcons.Edit) { menuOpen = false; onEdit() }
+                            }
+                            if (canShareTracking) {
+                                MenuItem(Res.string.detail_share_tracking, KodIcons.Share) { menuOpen = false; onShareTracking(job) }
+                                if (isOwner) MenuItem(Res.string.detail_new_tracking, KodIcons.Sync) { menuOpen = false; confirmNewLink = true }
+                            }
+                            if (isDone) {
+                                MenuItem(Res.string.detail_open_report, KodIcons.Pdf, enabled = !documents.busy) { menuOpen = false; onOpenReport(job) }
+                            }
+                            if (canCancel) {
+                                MenuItem(Res.string.detail_cancel_this, KodIcons.Close, danger = true) { menuOpen = false; confirmCancel = true }
+                            }
+                        }
                     }
                 }
             }
-        }
 
-        // The client's tracking page: the owner and the assigned worker can share it.
-        if (job.trackingToken != null && (isOwner || job.assignedTo == userId)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { onShareTracking(job) }) { Text(stringResource(Res.string.detail_share_tracking)) }
-                if (isOwner) OutlinedButton(onClick = { confirmNewLink = true }) { Text(stringResource(Res.string.detail_new_tracking)) }
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    Modifier
+                        .widthIn(max = 640.dp)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = 24.dp),
+                ) {
+                    // When, what, and where it stands
+                    Column(Gutter.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        val day = Schedule.dayLabel(job.start.toLocalDateTime(zone).date, Clock.System.todayIn(zone)).get()
+                        Text(day, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(Schedule.timeWindow(job.start, job.end, zone), style = KodTheme.type.timeLarge)
+                        Text(job.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 4.dp))
+                        StatusTrack(job.status, Modifier.padding(top = 12.dp))
+                        if (job.status.isFinal) {
+                            Text(
+                                stringResource(if (isDone) Res.string.detail_finished else Res.string.detail_cancelled),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                    }
+
+                    // Client and how to reach them
+                    InfoRows(
+                        buildList {
+                            add(stringResource(Res.string.detail_client) to (client?.name ?: "-"))
+                            client?.address?.let { add(stringResource(Res.string.detail_address) to it) }
+                            client?.phone?.let { add(stringResource(Res.string.detail_phone) to it) }
+                            if (isOwner) {
+                                add(
+                                    stringResource(Res.string.detail_technician) to
+                                        (state.member(job.assignedTo)?.displayName ?: stringResource(Res.string.detail_assigned_nobody)),
+                                )
+                            }
+                        },
+                        Gutter.padding(top = 20.dp),
+                    )
+                    val call = ContactLinks.phone(client?.phone)
+                    val position = client?.position
+                    val map = if (position != null) ContactLinks.navigate(position.latitude, position.longitude) else ContactLinks.map(client?.address)
+                    if (call != null || map != null) {
+                        Row(Gutter.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            call?.let { SecondaryButton(stringResource(Res.string.detail_call), Modifier.weight(1f), KodIcons.Call) { open(it) } }
+                            map?.let { SecondaryButton(stringResource(Res.string.detail_open_maps), Modifier.weight(1f), KodIcons.Directions) { open(it) } }
+                        }
+                    }
+
+                    job.description?.let {
+                        SectionHeader(stringResource(Res.string.detail_notes))
+                        KodCard(Gutter) { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                    }
+
+                    if (isOwner) {
+                        LaunchedEffect(job.id) { onLoadQuotes(job.id) }
+                        QuotesSection(
+                            quotes.takeIf { it.jobId == job.id } ?: QuotesState(job.id, loading = true),
+                            onOpenQuote,
+                            onRetryQuotes = { onLoadQuotes(job.id) },
+                        )
+                    }
+
+                    ChecklistSection(
+                        items = items,
+                        canTick = Checklist.canTick(isOwner, userId, job),
+                        canEdit = isOwner,
+                        onSetDone = { item, done -> onSetItemDone(job, item, done) },
+                        onAdd = { text -> onAddItem(job.id, text) },
+                        onDelete = onDeleteItem,
+                    )
+
+                    val canWork = JobRules.canWorkOn(role, userId, job)
+                    PhotosSection(
+                        photos = { state.photosOf(job.id, it) },
+                        uploads = { state.uploadsOf(job.id, it) },
+                        canAdd = canWork,
+                        canDelete = isOwner,
+                        onAdd = { kind, read -> onAddPhoto(job, kind, read) },
+                        onDelete = onDeletePhoto,
+                    )
+
+                    val signature = state.signatureOf(job.id)
+                    SignatureSection(
+                        signature = signature,
+                        signedAt = signature?.let {
+                            val at = it.signedAt.toLocalDateTime(zone)
+                            Schedule.dayLabel(at.date, Clock.System.todayIn(zone)).get() + " " + Schedule.time(at.time)
+                        },
+                        canSign = canWork,
+                        onSign = onSign,
+                    )
+
+                    documents.error?.let {
+                        Text(
+                            it.message.get(),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Gutter.padding(top = 16.dp),
+                        )
+                    }
+                }
             }
-        }
 
-        job.description?.let {
-            Text(stringResource(Res.string.detail_notes), style = MaterialTheme.typography.titleSmall)
-            Text(it, style = MaterialTheme.typography.bodyLarge)
-        }
-
-        if (isOwner) {
-            LaunchedEffect(job.id) { onLoadQuotes(job.id) }
-            QuotesSection(quotes.takeIf { it.jobId == job.id } ?: QuotesState(job.id, loading = true), onOpenQuote, onRetryQuotes = { onLoadQuotes(job.id) })
-        }
-
-        ChecklistSection(
-            items = items,
-            canTick = Checklist.canTick(isOwner, userId, job),
-            canEdit = isOwner,
-            onSetDone = { item, done -> onSetItemDone(job, item, done) },
-            onAdd = { text -> onAddItem(job.id, text) },
-            onDelete = onDeleteItem,
-        )
-
-        val canWork = JobRules.canWorkOn(role, userId, job)
-        PhotosSection(
-            photos = { state.photosOf(job.id, it) },
-            uploads = { state.uploadsOf(job.id, it) },
-            canAdd = canWork,
-            canDelete = isOwner,
-            onAdd = { kind, read -> onAddPhoto(job, kind, read) },
-            onDelete = onDeletePhoto,
-        )
-
-        val signature = state.signatureOf(job.id)
-        SignatureSection(
-            signature = signature,
-            signedAt = signature?.let {
-                val at = it.signedAt.toLocalDateTime(zone)
-                Schedule.dayLabel(at.date, Clock.System.todayIn(zone)).get() + " " + Schedule.time(at.time)
-            },
-            canSign = canWork,
-            onSign = onSign,
-        )
-
-        // Status
-        HorizontalDivider()
-        job.status.next?.takeIf { JobRules.canChangeStatus(role, userId, job, it) }?.let { next ->
-            Button(
-                onClick = {
-                    if (next == JobStatus.Done && !Checklist.isComplete(items)) confirmFinish = true else onSetStatus(job, next)
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(if (isOwner) next.markAsLabel else next.actionLabel))
-            }
-        }
-        if (job.status.isFinal) {
-            Text(
-                stringResource(if (job.status == JobStatus.Done) Res.string.detail_finished else Res.string.detail_cancelled),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (job.status == JobStatus.Done) {
-            PrimaryButton(stringResource(Res.string.detail_share_report), documents.busy) { onShareReport(job) }
-            OutlinedButton(onClick = { onOpenReport(job) }, enabled = !documents.busy, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(Res.string.detail_open_report))
-            }
-            documents.error?.let {
-                Text(it.message.get(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        if (isOwner) {
-            OutlinedButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.detail_edit)) }
-            if (JobRules.canChangeStatus(role, userId, job, JobStatus.Cancelled)) {
-                TextButton(onClick = { confirmCancel = true }) {
-                    Text(stringResource(Res.string.detail_cancel_this), color = MaterialTheme.colorScheme.error)
+            // The one primary action: the next status step, or the report once the job is done.
+            val next = job.status.next?.takeIf { JobRules.canChangeStatus(role, userId, job, it) }
+            Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
+                if (next != null || isDone) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        if (next != null) {
+                            PrimaryButton(
+                                stringResource(if (isOwner) next.markAsLabel else next.actionLabel),
+                                busy = false,
+                                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                            ) {
+                                if (next == JobStatus.Done && !Checklist.isComplete(items)) confirmFinish = true else onSetStatus(job, next)
+                            }
+                        } else {
+                            PrimaryButton(
+                                stringResource(Res.string.detail_share_report),
+                                busy = documents.busy,
+                                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                                icon = KodIcons.Share,
+                            ) { onShareReport(job) }
+                        }
+                    }
                 }
             }
         }
@@ -269,32 +320,63 @@ fun JobDetail(
             title = { Text(stringResource(Res.string.cancel_dialog_title)) },
             text = { Text(stringResource(Res.string.cancel_dialog_body)) },
             confirmButton = {
-                TextButton(onClick = {
+                DangerButton(stringResource(Res.string.cancel_dialog_confirm)) {
                     confirmCancel = false
                     onSetStatus(job, JobStatus.Cancelled)
-                }) { Text(stringResource(Res.string.cancel_dialog_confirm), color = MaterialTheme.colorScheme.error) }
+                }
             },
             dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text(stringResource(Res.string.cancel_dialog_keep)) } },
         )
     }
 }
 
+@Composable
+private fun MenuItem(
+    label: org.jetbrains.compose.resources.StringResource,
+    icon: org.jetbrains.compose.resources.DrawableResource,
+    enabled: Boolean = true,
+    danger: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    DropdownMenuItem(
+        text = { Text(stringResource(label), color = color) },
+        leadingIcon = { KodIcon(icon, contentDescription = null, tint = color) },
+        enabled = enabled,
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 48.dp),
+    )
+}
+
 /** Owner only: the job's quotes ("Q-0007 · $ 12.345,67 · Draft") and a button for a new one. Needs a connection. */
 @Composable
 private fun QuotesSection(quotes: QuotesState, onOpen: (String?) -> Unit, onRetryQuotes: () -> Unit) {
-    Text(stringResource(Res.string.quotes_title), style = MaterialTheme.typography.titleSmall)
+    SectionHeader(stringResource(Res.string.quotes_title))
     when {
-        quotes.error != null && quotes.quotes.isEmpty() -> {
-            Text(quotes.error.message.get(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = onRetryQuotes) { Text(stringResource(Res.string.action_try_again)) }
-        }
+        quotes.error != null && quotes.quotes.isEmpty() ->
+            ErrorState(quotes.error.message.get(), onRetry = onRetryQuotes, modifier = Gutter)
         quotes.loading && quotes.quotes.isEmpty() ->
-            Text(stringResource(Res.string.quotes_loading), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        else -> Column {
-            quotes.quotes.forEach { quote ->
+            KodCard(Gutter) { LoadingState(label = stringResource(Res.string.quotes_loading)) }
+        quotes.quotes.isEmpty() ->
+            KodCard(Gutter, contentPadding = false) {
+                EmptyState(
+                    title = stringResource(Res.string.quotes_empty),
+                    body = stringResource(Res.string.quotes_empty_body),
+                    actionLabel = stringResource(Res.string.quotes_new),
+                    onAction = { onOpen(null) },
+                )
+            }
+        else -> KodCard(Gutter, contentPadding = false) {
+            quotes.quotes.forEachIndexed { index, quote ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().clickable { onOpen(quote.id) }.padding(vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .clickable { onOpen(quote.id) }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                 ) {
                     Text(
                         "${quote.label} · ${Money.format(quote.totals.totalCents, quote.currency)}",
@@ -304,10 +386,9 @@ private fun QuotesSection(quotes: QuotesState, onOpen: (String?) -> Unit, onRetr
                     Text(stringResource(quote.status.label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            QuietButton(stringResource(Res.string.quotes_new), Modifier.padding(horizontal = 8.dp)) { onOpen(null) }
         }
-    }
-    if (quotes.error == null || quotes.quotes.isNotEmpty()) {
-        OutlinedButton(onClick = { onOpen(null) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.quotes_new)) }
     }
 }
 
@@ -327,48 +408,43 @@ private fun ChecklistSection(
         if (onAdd(newItem)) newItem = ""
     }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(Res.string.checklist_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-        Checklist.progress(items)?.let {
-            Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    SectionHeader(stringResource(Res.string.checklist_title), trailing = Checklist.progress(items))
+    KodCard(Gutter, contentPadding = false) {
+        if (items.isEmpty()) {
+            EmptyState(
+                title = stringResource(Res.string.checklist_empty),
+                body = stringResource(Res.string.checklist_empty_body),
+            )
         }
-    }
-    Column {
         items.forEach { item ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (canTick) Modifier.clickable { onSetDone(item, !item.done) } else Modifier),
-            ) {
-                // A read-only checkbox drops its touch padding; keep it so locked rows line up the same.
-                Checkbox(
-                    checked = item.done,
-                    onCheckedChange = if (canTick) ({ onSetDone(item, it) }) else null,
-                    modifier = Modifier.minimumInteractiveComponentSize(),
-                )
-                Text(
-                    item.text,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (item.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                if (canEdit) {
-                    TextButton(onClick = { onDelete(item) }) { Text(stringResource(Res.string.checklist_remove)) }
-                }
-            }
+            ChecklistRow(
+                text = item.text,
+                checked = item.done,
+                onCheckedChange = { onSetDone(item, it) },
+                enabled = canTick,
+                trailing = if (canEdit) {
+                    {
+                        IconButton(onClick = { onDelete(item) }) {
+                            KodIcon(KodIcons.Delete, contentDescription = stringResource(Res.string.checklist_remove))
+                        }
+                    }
+                } else {
+                    null
+                },
+            )
         }
-    }
-    if (canEdit) {
-        OutlinedTextField(
-            value = newItem,
-            onValueChange = { newItem = it },
-            label = { Text(stringResource(Res.string.checklist_add_hint)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { add() }),
-            trailingIcon = { TextButton(onClick = ::add, enabled = newItem.isNotBlank()) { Text(stringResource(Res.string.checklist_add)) } },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (canEdit) {
+            OutlinedTextField(
+                value = newItem,
+                onValueChange = { newItem = it },
+                label = { Text(stringResource(Res.string.checklist_add_hint)) },
+                singleLine = true,
+                shape = MaterialTheme.shapes.medium,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { add() }),
+                trailingIcon = { QuietButton(stringResource(Res.string.checklist_add), enabled = newItem.isNotBlank(), onClick = ::add) },
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+            )
+        }
     }
 }
