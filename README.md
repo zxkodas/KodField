@@ -90,7 +90,7 @@ flowchart LR
 
 ## Design
 
-The visual system is in [DESIGN.md](DESIGN.md): Material 3 with a single blue accent, Atkinson Hyperlegible Next for legibility in sunlight, five status colours used the same way in the list, map, PDFs and tracking page, and a "now" line that turns the job list into a day.
+The visual system: Material 3 with a single blue accent, Atkinson Hyperlegible Next for legibility in sunlight, five status colours used the same way in the list, map, PDFs and tracking page, and a "now" line that turns the job list into a day.
 
 ## Running it yourself
 

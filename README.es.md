@@ -90,7 +90,7 @@ flowchart LR
 
 ## Diseño
 
-El sistema visual está en [DESIGN.md](DESIGN.md): Material 3 con un solo acento azul, Atkinson Hyperlegible Next para leer bien al sol, cinco colores de estado usados igual en la lista, el mapa, los PDFs y la página de seguimiento, y una línea de "ahora" que convierte la lista en un día.
+El sistema visual: Material 3 con un solo acento azul, Atkinson Hyperlegible Next para leer bien al sol, cinco colores de estado usados igual en la lista, el mapa, los PDFs y la página de seguimiento, y una línea de "ahora" que convierte la lista en un día.
 
 ## Correrlo vos mismo
 
