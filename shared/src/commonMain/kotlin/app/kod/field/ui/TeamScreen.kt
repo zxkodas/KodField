@@ -36,6 +36,7 @@ fun TeamScreen(
     contentPadding: PaddingValues,
     onCreateInvite: () -> Unit,
     onDismissInvite: () -> Unit,
+    onOpenBusiness: () -> Unit,
     onSignOut: () -> Unit,
 ) {
     val isOwner = membership.role == Role.Owner
@@ -77,6 +78,7 @@ fun TeamScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             PrimaryButton("Invite a worker", form.busy, onCreateInvite)
+            OutlinedButton(onClick = onOpenBusiness, modifier = Modifier.fillMaxWidth()) { Text("Business details") }
         }
         FormMessage(form)
         OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }

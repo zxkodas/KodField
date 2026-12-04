@@ -2,7 +2,10 @@ package app.kod.field.jobs
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.kod.field.data.DocumentException
 import app.kod.field.data.LiveEvent
+import app.kod.field.pdf.openPdf
+import app.kod.field.pdf.sharePdf
 import app.kod.field.data.Member
 import app.kod.field.data.Membership
 import app.kod.field.data.Offline
@@ -44,6 +47,8 @@ data class JobsState(
     /** Jobs with changes on this phone that the server doesn't have yet. */
     val waitingJobs: Set<String> = emptySet(),
     val sync: SyncStatus = SyncStatus(),
+    /** The business details from the last reload (null before the first one). */
+    val company: CompanyProfile? = null,
 ) {
     fun client(id: String): Client? = clients.firstOrNull { it.id == id }
     fun member(userId: String?): Member? = userId?.let { id -> members.firstOrNull { it.userId == id } }
@@ -66,6 +71,19 @@ data class PhotoUpload(val id: Long, val jobId: String, val kind: PhotoKind)
 
 /** State of the client or job form being saved. */
 data class EditorState(val busy: Boolean = false, val error: JobError? = null)
+
+/** One job's quotes (owners only; loaded from the server each time the job opens). */
+data class QuotesState(
+    val jobId: String? = null,
+    val quotes: List<Quote> = emptyList(),
+    val loading: Boolean = false,
+    val error: JobError? = null,
+) {
+    fun quote(id: String): Quote? = quotes.firstOrNull { it.id == id }
+}
+
+/** A PDF being made, or why the last one failed. */
+data class DocumentState(val busy: Boolean = false, val error: JobError? = null)
 
 /** What only this screen knows, as opposed to what's stored on the phone. */
 private data class ScreenState(
@@ -95,7 +113,9 @@ class JobsViewModel(
     /** Reload requests; CONFLATED merges a burst of changes into one reload. */
     private val reloads = Channel<Unit>(Channel.CONFLATED)
 
-    private val stored = combine(store.cached, store.queue, store.photoFiles, engine.sending, screen) { cached, queue, files, sending, ui ->
+    private val cachedWithCompany = combine(store.cached, store.company) { cached, company -> cached to company }
+
+    private val stored = combine(cachedWithCompany, store.queue, store.photoFiles, engine.sending, screen) { (cached, company), queue, files, sending, ui ->
         val view = OfflineRules.applyQueued(cached.snapshot, queue, files)
         val waiting = queue.filter { it.state == QueueState.Pending }
         JobsState(
@@ -112,6 +132,7 @@ class JobsViewModel(
             message = ui.message,
             waitingJobs = waiting.mapTo(HashSet()) { it.change.jobId },
             sync = SyncStatus(waiting.size, sending, OfflineRules.refusedGroups(queue, cached.snapshot.jobs)),
+            company = company,
         )
     }
 
@@ -250,6 +271,157 @@ class JobsViewModel(
         )
         queue(job, change)
         onSaved()
+    }
+
+    // Quotes (owners, online) -------------------------------------------------------------------
+
+    private val _quotes = MutableStateFlow(QuotesState())
+    val quotes: StateFlow<QuotesState> = _quotes.asStateFlow()
+
+    /** The business details to print, falling back to the company's name before the first reload. */
+    val companyProfile: CompanyProfile get() = state.value.company ?: CompanyProfile(membership.companyName)
+
+    fun loadQuotes(jobId: String) {
+        if (membership.role != Role.Owner) return
+        _quotes.update { if (it.jobId == jobId) it.copy(loading = true, error = null) else QuotesState(jobId, loading = true) }
+        viewModelScope.launch {
+            try {
+                val list = repository.quotes(jobId)
+                _quotes.update { if (it.jobId == jobId) QuotesState(jobId, list) else it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val error = e.toJobError().let { if (it == JobError.Network) JobError.NeedsConnection else it }
+                _quotes.update { if (it.jobId == jobId) it.copy(loading = false, error = error) else it }
+            }
+        }
+    }
+
+    /** [id] was made when the form opened, so saving twice saves one quote. [onSaved] gets its number. */
+    fun saveQuote(id: String, draft: QuoteDraft, onSaved: (Int) -> Unit) {
+        draft.validate()?.let { return editorFailed(it) }
+        saveOnline({ number: Int ->
+            loadQuotes(draft.jobId)
+            onSaved(number)
+        }) { repository.saveQuote(id, draft) }
+    }
+
+    fun setQuoteStatus(quote: Quote, status: QuoteStatus) {
+        quoteAction(quote.jobId) { repository.setQuoteStatus(quote.id, status) }
+    }
+
+    fun deleteQuote(quote: Quote, onDeleted: () -> Unit) {
+        quoteAction(quote.jobId, onDeleted) { repository.deleteQuote(quote.id) }
+    }
+
+    private fun quoteAction(jobId: String, onDone: () -> Unit = {}, action: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                action()
+                onDone()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val error = e.toJobError()
+                showMessage(if (error == JobError.Network) JobError.NeedsConnection else error)
+            }
+            loadQuotes(jobId)
+        }
+    }
+
+    // Business details (owners, online) ---------------------------------------------------------
+
+    /**
+     * Saves the details. A [newLogo] is uploaded first under a new name, then the row points to it,
+     * then the old file is deleted, so a failure never leaves the company without its logo.
+     */
+    fun saveCompany(draft: CompanyDraft, newLogo: ByteArray?, logoIsPng: Boolean, removeLogo: Boolean, onSaved: () -> Unit) {
+        draft.validate()?.let { return editorFailed(it) }
+        val companyId = membership.companyId
+        val oldLogo = state.value.company?.logoPath
+        saveOnline({ _: Unit -> onSaved() }) {
+            val logoPath = when {
+                newLogo != null -> repository.uploadLogo(companyId, newLogo, logoIsPng)
+                removeLogo -> null
+                else -> oldLogo
+            }
+            repository.updateCompany(companyId, draft, logoPath)
+            if (oldLogo != null && oldLogo != logoPath) repository.deleteLogo(oldLogo)
+            engine.refreshCompany()
+        }
+    }
+
+    /** The logo as kept on this phone, for the business details form. */
+    suspend fun cachedLogo(): ByteArray? = engine.cachedLogo()
+
+    // PDFs --------------------------------------------------------------------------------------
+
+    private val _documents = MutableStateFlow(DocumentState())
+    val documents: StateFlow<DocumentState> = _documents.asStateFlow()
+
+    fun documentErrorShown() = _documents.update { it.copy(error = null) }
+
+    /** Shares the quote's PDF; sharing a draft marks it as sent. */
+    fun shareQuote(quote: Quote) = makeQuote(quote, share = true)
+
+    fun openQuote(quote: Quote) = makeQuote(quote, share = false)
+
+    private fun makeQuote(quote: Quote, share: Boolean) {
+        val job = state.value.job(quote.jobId) ?: return
+        makeDocument(share, subject = "Quote ${quote.label}") {
+            engine.documents.quotePdf(companyProfile, quote, job, state.value.client(job.clientId))
+        }?.let { sharing ->
+            if (share && quote.status == QuoteStatus.Draft) {
+                viewModelScope.launch {
+                    sharing.join()
+                    if (_documents.value.error == null) {
+                        try {
+                            repository.setQuoteStatus(quote.id, QuoteStatus.Sent)
+                            loadQuotes(quote.jobId)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            // Only a label; the quote was shared either way.
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun shareReport(job: Job) {
+        makeDocument(share = true, subject = "Job report: ${job.title}") {
+            engine.documents.reportPdf(companyProfile, state.value, job)
+        }
+    }
+
+    fun openReport(job: Job) {
+        makeDocument(share = false, subject = job.title) { engine.documents.reportPdf(companyProfile, state.value, job) }
+    }
+
+    private fun makeDocument(share: Boolean, subject: String, make: suspend () -> String): kotlinx.coroutines.Job? {
+        if (_documents.value.busy) return null
+        _documents.value = DocumentState(busy = true)
+        return viewModelScope.launch {
+            val error = try {
+                val path = make()
+                if (share) {
+                    sharePdf(path, subject)
+                    null
+                } else if (openPdf(path)) {
+                    null
+                } else {
+                    JobError.NoPdfApp
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: DocumentException) {
+                e.error
+            } catch (_: Exception) {
+                JobError.PdfFailed
+            }
+            _documents.value = DocumentState(error = error)
+        }
     }
 
     /** Forgets the changes the server refused for a job. */

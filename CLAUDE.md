@@ -7,14 +7,15 @@ milestone you're working on.
 
 ## Where it stands
 
-- Done and pushed: M0–M4. M4 (offline mode) is `bc2029d`.
-- Live database: all migrations through `20261204000000_offline_sync.sql`.
-- Demo data to keep: client "Test client (M3)", finished jobs "Test: AC service (M3)" and
-  "Test: Offline service (M4)" (owner Agustin, worker Walter). A stray business "YKEC-Q343"
-  exists; ask before deleting it.
-- Next: M5 (quotes and PDF reports).
-- Not tested yet: a queued change the server refuses (needs a second device), and real airplane
-  mode (only the per-app block in `tools/offline.sh` was used).
+- Done and pushed: M0–M5. M5 (quotes, business details and PDF quotes/job reports) is the
+  "M5:" commit.
+- Live database: all migrations through `20261205000000_quotes_reports.sql`.
+- Demo data to keep: business "Clima Sur Demo" with a logo, client "Test client (M3)", finished
+  jobs "Test: AC service (M3)" (quotes Q-0001 sent, Q-0002 with 25 items, Q-0003 with long
+  text) and "Test: Offline service (M4)", cancelled job "Test: Refused change" (owner Agustin,
+  worker Walter). A stray business "YKEC-Q343" exists; ask before deleting it.
+- Next: M6.
+- Tested on two devices: a queued change the server refuses, and real airplane mode (emulator).
 
 Update this section when a milestone is pushed.
 
@@ -68,7 +69,12 @@ Update this section when a milestone is pushed.
 - Read the screen with `tools/ui.sh` (texts with tap points), tap with `adb shell input tap x y`.
   Use `tools/shot.sh` only to check how something looks: screenshots cost far more than text.
 - `adb shell input text` with parentheses needs inner quotes: `"'Test:%s(M4)'"` (`%s` is a space).
-- Offline without losing adb: `tools/offline.sh on|off`.
+- Offline without losing adb: `tools/offline.sh on|off` (the phone; the API 34 emulator lacks
+  those commands, use `adb shell cmd connectivity airplane-mode enable|disable` there).
+- Emulator: AVD `kod34`, serial `emulator-5554`. Start it with
+  `& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd kod34 -no-boot-anim -no-audio -gpu host`.
+  With both connected, set `ANDROID_SERIAL` on every adb call. If its screenshots come back
+  blank, restart it.
 - In Git Bash, set `MSYS_NO_PATHCONV=1` for adb commands with `/sdcard/...` paths.
 
 ## Working on a milestone

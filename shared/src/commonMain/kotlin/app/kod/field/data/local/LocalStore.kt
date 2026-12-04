@@ -6,6 +6,7 @@ import app.kod.field.data.Role
 import app.kod.field.jobs.Change
 import app.kod.field.jobs.ChecklistItem
 import app.kod.field.jobs.Client
+import app.kod.field.jobs.CompanyProfile
 import app.kod.field.jobs.Job
 import app.kod.field.jobs.JobStatus
 import app.kod.field.jobs.Photo
@@ -18,6 +19,7 @@ import app.kod.field.jobs.Snapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
 import kotlin.time.Instant
 
 /** Everything the server last sent, plus the membership. */
@@ -114,6 +116,28 @@ class LocalStore(private val db: LocalDatabase) {
         cache.replaceMembers(members.map { it.toEntity() })
     }
 
+    // Business details ------------------------------------------------------------------------
+
+    /** The business details from the last reload, or null before the first one. */
+    val company: Flow<CompanyProfile?> = cache.metaFlow(COMPANY_PROFILE).map { it?.let(::decodeCompany) }
+
+    suspend fun companyOnce(): CompanyProfile? = cache.meta(COMPANY_PROFILE)?.let(::decodeCompany)
+
+    suspend fun saveCompany(profile: CompanyProfile) =
+        cache.putMeta(MetaEntity(COMPANY_PROFILE, json.encodeToString(CompanyProfile.serializer(), profile)))
+
+    /** The storage path of the logo file kept on this phone, or null. */
+    suspend fun logoCachedPath(): String? = cache.meta(LOGO_CACHED_PATH)?.ifEmpty { null }
+
+    suspend fun saveLogoCachedPath(path: String?) = cache.putMeta(MetaEntity(LOGO_CACHED_PATH, path.orEmpty()))
+
+    private fun decodeCompany(text: String): CompanyProfile? =
+        try {
+            json.decodeFromString(CompanyProfile.serializer(), text)
+        } catch (_: Exception) {
+            null
+        }
+
     // Clock -----------------------------------------------------------------------------------
 
     suspend fun clockOffset(): Long = cache.meta(CLOCK_OFFSET)?.toLongOrNull() ?: 0L
@@ -174,5 +198,8 @@ class LocalStore(private val db: LocalDatabase) {
     private companion object {
         const val LOADED = "loaded"
         const val CLOCK_OFFSET = "clock_offset_ms"
+        const val COMPANY_PROFILE = "company_profile"
+        const val LOGO_CACHED_PATH = "logo_cached_path"
+        val json = Json { ignoreUnknownKeys = true }
     }
 }

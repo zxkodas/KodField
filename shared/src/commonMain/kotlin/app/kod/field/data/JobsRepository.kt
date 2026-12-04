@@ -10,6 +10,15 @@ import app.kod.field.jobs.Photo
 import app.kod.field.jobs.PhotoKind
 import app.kod.field.jobs.Signature
 import app.kod.field.jobs.SignaturePath
+import app.kod.field.jobs.CompanyDraft
+import app.kod.field.jobs.CompanyProfile
+import app.kod.field.jobs.Currency
+import app.kod.field.jobs.Quote
+import app.kod.field.jobs.QuoteDraft
+import app.kod.field.jobs.QuoteItem
+import app.kod.field.jobs.QuoteStatus
+import app.kod.field.jobs.QuoteTotals
+import app.kod.field.jobs.Quotes
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
@@ -34,13 +43,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlin.math.roundToLong
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 /** What the live connection reports. */
 sealed interface LiveEvent {
@@ -236,10 +250,113 @@ class JobsRepository(private val client: SupabaseClient) {
         )
     }
 
+    /** A photo's file, for the job report. */
+    suspend fun downloadPhoto(path: String): ByteArray = photoBucket().downloadAuthenticated(path)
+
+    // Business details ----------------------------------------------------------------------
+
+    suspend fun company(companyId: String): CompanyProfile =
+        client.from("companies")
+            .select(Columns.raw("name, phone, email, address, tax_id, currency, logo_path")) { filter { eq("id", companyId) } }
+            .decodeSingle<CompanyRow>()
+            .toProfile()
+
+    /** Owners only (the database ignores anyone else's update). */
+    suspend fun updateCompany(companyId: String, draft: CompanyDraft, logoPath: String?) {
+        client.from("companies").update(
+            buildJsonObject {
+                put("name", draft.name.trim())
+                put("phone", draft.phone.trim().ifEmpty { null })
+                put("email", draft.email.trim().ifEmpty { null })
+                put("address", draft.address.trim().ifEmpty { null })
+                put("tax_id", draft.taxId.trim().ifEmpty { null })
+                put("currency", draft.currency.code)
+                put("logo_path", logoPath)
+            },
+        ) { filter { eq("id", companyId) } }
+    }
+
+    /** Uploads a new logo file and returns its path (`<company>/logo-<id>.png`); each logo gets a new name. */
+    suspend fun uploadLogo(companyId: String, bytes: ByteArray, png: Boolean): String {
+        val path = "$companyId/logo-${Uuid.random()}.${if (png) "png" else "jpg"}"
+        logoBucket().upload(path, bytes) {
+            contentType = if (png) ContentType.Image.PNG else ContentType.Image.JPEG
+            upsert = false
+        }
+        return path
+    }
+
+    /** Best effort: an old logo file left behind is harmless. */
+    suspend fun deleteLogo(path: String) {
+        try {
+            logoBucket().delete(path)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+    }
+
+    suspend fun downloadLogo(path: String): ByteArray = logoBucket().downloadAuthenticated(path)
+
+    // Quotes --------------------------------------------------------------------------------
+
+    /** A job's quotes with their items, oldest first. Owners only. */
+    suspend fun quotes(jobId: String): List<Quote> =
+        client.from("quotes")
+            .select(Columns.raw("$QUOTE_COLUMNS, quote_items(position, description, quantity, unit_price_cents)")) {
+                filter { eq("job_id", jobId) }
+                order("number", Order.ASCENDING)
+            }
+            .decodeList<QuoteRow>()
+            .map { it.toQuote() }
+
+    /** Saves the whole quote under [id] (made on the phone) and returns its number. */
+    suspend fun saveQuote(id: String, draft: QuoteDraft): Int =
+        client.postgrest.rpc(
+            "save_quote",
+            buildJsonObject {
+                put("quote_id", id)
+                put("job_id", draft.jobId)
+                put("tax_rate_bp", draft.taxRateBp)
+                put("notes", draft.notes.trim().ifEmpty { null })
+                put("valid_until", draft.validUntil.toString())
+                put(
+                    "items",
+                    buildJsonArray {
+                        draft.items.forEach { item ->
+                            add(
+                                buildJsonObject {
+                                    put("description", item.description.trim())
+                                    put("quantity", Quotes.quantityForServer(item.quantityHundredths))
+                                    put("unit_price_cents", item.unitPriceCents)
+                                },
+                            )
+                        }
+                    },
+                )
+            },
+        ).decodeAs<Int>()
+
+    suspend fun setQuoteStatus(id: String, status: QuoteStatus) {
+        client.postgrest.rpc(
+            "set_quote_status",
+            buildJsonObject {
+                put("quote_id", id)
+                put("new_status", status.key)
+            },
+        )
+    }
+
+    suspend fun deleteQuote(id: String) {
+        client.from("quotes").delete { filter { eq("id", id) } }
+    }
+
     /** The server's clock, to correct the times queued changes carry. */
     suspend fun serverNow(): Instant = Instant.parse(client.postgrest.rpc("server_now").decodeAs<String>())
 
     private fun photoBucket() = client.storage.from(PHOTO_BUCKET)
+
+    private fun logoBucket() = client.storage.from(LOGO_BUCKET)
 
     /**
      * Live changes to the company's jobs, clients, members, checklists, photos and signatures,
@@ -363,7 +480,64 @@ class JobsRepository(private val client: SupabaseClient) {
         val role: String,
     )
 
+    @Serializable
+    private data class CompanyRow(
+        val name: String,
+        val phone: String? = null,
+        val email: String? = null,
+        val address: String? = null,
+        @SerialName("tax_id") val taxId: String? = null,
+        val currency: String? = null,
+        @SerialName("logo_path") val logoPath: String? = null,
+    ) {
+        fun toProfile() = CompanyProfile(name, phone, email, address, taxId, Currency.fromCode(currency), logoPath)
+    }
+
+    @Serializable
+    private data class QuoteItemRow(
+        val position: Int,
+        val description: String,
+        val quantity: Double,
+        @SerialName("unit_price_cents") val unitPriceCents: Long,
+    )
+
+    @Serializable
+    private data class QuoteRow(
+        val id: String,
+        @SerialName("job_id") val jobId: String,
+        val number: Int,
+        val status: String,
+        val currency: String,
+        @SerialName("tax_rate_bp") val taxRateBp: Int,
+        val notes: String? = null,
+        @SerialName("valid_until") val validUntil: String,
+        @SerialName("subtotal_cents") val subtotalCents: Long,
+        @SerialName("tax_cents") val taxCents: Long,
+        @SerialName("total_cents") val totalCents: Long,
+        @SerialName("created_at") val createdAt: String,
+        @SerialName("quote_items") val items: List<QuoteItemRow> = emptyList(),
+    ) {
+        fun toQuote() = Quote(
+            id = id,
+            jobId = jobId,
+            number = number,
+            status = QuoteStatus.fromKey(status),
+            currency = Currency.fromCode(currency),
+            taxRateBp = taxRateBp,
+            notes = notes,
+            validUntil = LocalDate.parse(validUntil),
+            items = items.sortedBy { it.position }.map {
+                QuoteItem(it.description, (it.quantity * 100).roundToLong(), it.unitPriceCents)
+            },
+            totals = QuoteTotals(subtotalCents, taxCents, totalCents),
+            createdAt = Instant.parse(createdAt),
+        )
+    }
+
     private companion object {
+        const val QUOTE_COLUMNS =
+            "id, job_id, number, status, currency, tax_rate_bp, notes, valid_until, subtotal_cents, tax_cents, total_cents, created_at"
+        const val LOGO_BUCKET = "company-logos"
         const val JOB_COLUMNS =
             "id, client_id, assigned_to, title, description, scheduled_start, scheduled_end, status"
         const val CLIENT_COLUMNS = "id, name, phone, address"

@@ -50,6 +50,9 @@ object Schedule {
     fun timeWindow(start: Instant, end: Instant, zone: TimeZone): String =
         time(start.toLocalDateTime(zone).time) + "–" + time(end.toLocalDateTime(zone).time)
 
+    /** "3 Dec 2026", as printed on quotes and reports. */
+    fun longDate(date: LocalDate): String = "${date.day} ${date.month.shortName()} ${date.year}"
+
     fun time(time: LocalTime): String =
         time.hour.toString().padStart(2, '0') + ":" + time.minute.toString().padStart(2, '0')
 

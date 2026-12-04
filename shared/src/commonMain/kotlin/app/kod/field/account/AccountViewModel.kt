@@ -58,7 +58,9 @@ class AccountViewModel(private val repository: AccountRepository) : ViewModel() 
                         loadJob?.cancel()
                         _screen.value = AccountScreen.SignedOut
                     }
-                    SessionStatus.Initializing -> _screen.value = AccountScreen.Loading
+                    // The client reloads the session each time the app comes back to the front. Keep the
+                    // open screens instead of flashing the spinner, which would drop their back stack.
+                    SessionStatus.Initializing -> if (_screen.value !is AccountScreen.Ready) _screen.value = AccountScreen.Loading
                     // The stored session couldn't be refreshed (usually no connection). The client keeps
                     // retrying; meanwhile the app works from what's saved on the phone.
                     is SessionStatus.RefreshFailure -> {

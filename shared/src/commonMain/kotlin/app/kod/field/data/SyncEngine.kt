@@ -1,10 +1,12 @@
 package app.kod.field.data
 
 import app.kod.field.data.local.LocalStore
+import app.kod.field.data.local.LogoFile
 import app.kod.field.data.local.PhotoFiles
 import app.kod.field.data.local.networkAvailable
 import app.kod.field.data.local.openLocalDatabase
 import app.kod.field.jobs.Change
+import app.kod.field.jobs.CompanyProfile
 import app.kod.field.jobs.JobError
 import app.kod.field.jobs.JobStatus
 import app.kod.field.jobs.OfflineRules
@@ -49,8 +51,12 @@ class SyncEngine internal constructor(
     val repository: JobsRepository,
     private val store: LocalStore,
     private val files: PhotoFiles,
+    private val logo: LogoFile,
     private val scope: CoroutineScope,
 ) {
+    /** Quote and report PDFs. */
+    val documents = Documents(repository, files, logo)
+
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private val refreshLock = Mutex()
     private var loop: Job? = null
@@ -119,6 +125,8 @@ class SyncEngine internal constructor(
             val checklist = async { repository.checklist() }
             val photos = async { repository.photos() }
             val signatures = async { repository.signatures() }
+            // Business details are extra: failing to load them never fails the reload.
+            val company = async { loadCompany() }
             val offset = async {
                 val sentAt = Clock.System.now()
                 val serverTime = repository.serverNow()
@@ -127,6 +135,43 @@ class SyncEngine internal constructor(
             store.replaceAll(jobs.await(), clients.await(), members.await(), checklist.await(), photos.await(), signatures.await())
             clockOffset = offset.await()
             store.saveClockOffset(clockOffset)
+            company.await()?.let { cacheCompany(it) }
+        }
+    }
+
+    /** The logo file kept on this phone, or null. */
+    suspend fun cachedLogo(): ByteArray? = logo.read()
+
+    /** Reloads only the business details and logo (after the owner edits them). */
+    suspend fun refreshCompany() {
+        cacheCompany(repository.company(membership.companyId))
+    }
+
+    private suspend fun loadCompany(): CompanyProfile? =
+        try {
+            repository.company(membership.companyId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+
+    /** Saves the details and keeps the logo file in step with them. A failed logo download is tried at the next reload. */
+    private suspend fun cacheCompany(profile: CompanyProfile) {
+        store.saveCompany(profile)
+        val path = profile.logoPath
+        if (path == null) {
+            logo.delete()
+            store.saveLogoCachedPath(null)
+            return
+        }
+        if (path == store.logoCachedPath() && logo.exists()) return
+        try {
+            logo.write(repository.downloadLogo(path))
+            store.saveLogoCachedPath(path)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
         }
     }
 
@@ -269,6 +314,7 @@ object Offline {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val store: LocalStore by lazy { LocalStore(openLocalDatabase()) }
     private val files: PhotoFiles by lazy { PhotoFiles() }
+    private val logo: LogoFile by lazy { LogoFile() }
     private var engine: SyncEngine? = null
 
     /**
@@ -281,7 +327,7 @@ object Offline {
             return current
         }
         current?.stop()
-        val created = SyncEngine(membership, JobsRepository(Backend.client), store, files, scope)
+        val created = SyncEngine(membership, JobsRepository(Backend.client), store, files, logo, scope)
         engine = created
         created.start()
         return created
@@ -293,5 +339,6 @@ object Offline {
         engine = null
         store.clearAll()
         files.deleteAllExcept(emptyList())
+        logo.delete()
     }
 }

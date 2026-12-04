@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,7 +36,10 @@ import androidx.compose.ui.unit.dp
 import app.kod.field.jobs.Checklist
 import app.kod.field.jobs.ChecklistItem
 import app.kod.field.jobs.ContactLinks
+import app.kod.field.jobs.DocumentState
 import app.kod.field.jobs.Job
+import app.kod.field.jobs.Money
+import app.kod.field.jobs.QuotesState
 import app.kod.field.jobs.JobRules
 import app.kod.field.jobs.JobStatus
 import app.kod.field.jobs.JobsState
@@ -67,6 +71,13 @@ fun JobDetail(
     onAddPhoto: (Job, PhotoKind, suspend () -> ByteArray) -> Unit,
     onDeletePhoto: (Photo) -> Unit,
     onSign: () -> Unit,
+    quotes: QuotesState,
+    documents: DocumentState,
+    onLoadQuotes: (jobId: String) -> Unit,
+    /** A quote's id, or null for a new one. */
+    onOpenQuote: (String?) -> Unit,
+    onShareReport: (Job) -> Unit,
+    onOpenReport: (Job) -> Unit,
     onBack: () -> Unit,
 ) {
     val zone = remember { TimeZone.currentSystemDefault() }
@@ -129,6 +140,11 @@ fun JobDetail(
             Text(it, style = MaterialTheme.typography.bodyLarge)
         }
 
+        if (isOwner) {
+            LaunchedEffect(job.id) { onLoadQuotes(job.id) }
+            QuotesSection(quotes.takeIf { it.jobId == job.id } ?: QuotesState(job.id, loading = true), onOpenQuote, onRetryQuotes = { onLoadQuotes(job.id) })
+        }
+
         ChecklistSection(
             items = items,
             canTick = Checklist.canTick(isOwner, userId, job),
@@ -178,6 +194,15 @@ fun JobDetail(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        if (job.status == JobStatus.Done) {
+            PrimaryButton("Share report", documents.busy) { onShareReport(job) }
+            OutlinedButton(onClick = { onOpenReport(job) }, enabled = !documents.busy, modifier = Modifier.fillMaxWidth()) {
+                Text("Open report")
+            }
+            documents.error?.let {
+                Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
         if (isOwner) {
             OutlinedButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) { Text("Edit job") }
             if (JobRules.canChangeStatus(role, userId, job, JobStatus.Cancelled)) {
@@ -217,6 +242,38 @@ fun JobDetail(
             },
             dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text("Keep it") } },
         )
+    }
+}
+
+/** Owner only: the job's quotes ("Q-0007 · $ 12.345,67 · Draft") and a button for a new one. Needs a connection. */
+@Composable
+private fun QuotesSection(quotes: QuotesState, onOpen: (String?) -> Unit, onRetryQuotes: () -> Unit) {
+    Text("Quotes", style = MaterialTheme.typography.titleSmall)
+    when {
+        quotes.error != null && quotes.quotes.isEmpty() -> {
+            Text(quotes.error.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = onRetryQuotes) { Text("Try again") }
+        }
+        quotes.loading && quotes.quotes.isEmpty() ->
+            Text("Loading quotes…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else -> Column {
+            quotes.quotes.forEach { quote ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().clickable { onOpen(quote.id) }.padding(vertical = 12.dp),
+                ) {
+                    Text(
+                        "${quote.label} · ${Money.format(quote.totals.totalCents, quote.currency)}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(quote.status.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+    if (quotes.error == null || quotes.quotes.isNotEmpty()) {
+        OutlinedButton(onClick = { onOpen(null) }, modifier = Modifier.fillMaxWidth()) { Text("New quote") }
     }
 }
 

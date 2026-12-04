@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kod.field.account.FormState
 import app.kod.field.data.Role
 import app.kod.field.jobs.JobsViewModel
+import kotlin.uuid.Uuid
 
 private enum class Tab(val label: String) { Jobs("Jobs"), Clients("Clients"), Team("Team") }
 
@@ -59,6 +60,8 @@ fun MainScreen(
     val isOwner = membership.role == Role.Owner
     val state by jobsVm.state.collectAsStateWithLifecycle()
     val editor by jobsVm.editor.collectAsStateWithLifecycle()
+    val quotes by jobsVm.quotes.collectAsStateWithLifecycle()
+    val documents by jobsVm.documents.collectAsStateWithLifecycle()
     val tabs = if (isOwner) Tab.entries else listOf(Tab.Jobs, Tab.Team)
     var tabIndex by rememberSaveable { mutableIntStateOf(0) }
     val tab = tabs[tabIndex.coerceIn(tabs.indices)]
@@ -90,6 +93,7 @@ fun MainScreen(
 
     fun setStack(routes: List<String>) {
         jobsVm.resetEditor()
+        jobsVm.documentErrorShown()
         (stack - routes.toSet()).forEach(screens::removeState)
         stackText = routes.joinToString("|")
     }
@@ -127,10 +131,60 @@ fun MainScreen(
                                 onAddPhoto = jobsVm::addPhoto,
                                 onDeletePhoto = jobsVm::deletePhoto,
                                 onSign = { push("sign:${job.id}") },
+                                quotes = quotes,
+                                documents = documents,
+                                onLoadQuotes = jobsVm::loadQuotes,
+                                onOpenQuote = { quoteId -> push("quote:${job.id}/${quoteId ?: "new"}") },
+                                onShareReport = jobsVm::shareReport,
+                                onOpenReport = jobsVm::openReport,
                                 onBack = ::pop,
                             )
                         }
                     }
+                    "quote" -> {
+                        // "quote:<job id>/<quote id>", or ".../new": a new quote gets its id here,
+                        // kept across rotation, so saving it twice still makes one quote.
+                        val (jobId, quoteRef) = current.removePrefix("quote:").split("/", limit = 2).let { it[0] to it.getOrElse(1) { "new" } }
+                        val newId = rememberSaveable { Uuid.random().toString() }
+                        val quoteId = if (quoteRef == "new") newId else quoteRef
+                        val job = state.job(jobId)
+                        val quote = quotes.takeIf { it.jobId == jobId }?.quote(quoteId)
+                        when {
+                            job == null -> EditorPage(title = "Quote", onBack = ::pop) { EmptyMessage("This job is no longer available.") }
+                            quoteRef != "new" && quote == null -> EditorPage(title = "Quote", onBack = ::pop) {
+                                if (quotes.loading) CenteredProgress() else EmptyMessage("This quote is no longer there.")
+                            }
+                            else -> QuoteEditor(
+                                job = job,
+                                quoteId = quoteId,
+                                quote = quote,
+                                companyCurrency = jobsVm.companyProfile.currency,
+                                editor = editor,
+                                documents = documents,
+                                onSave = { draft -> jobsVm.saveQuote(quoteId, draft) { replaceTop("quote:$jobId/$quoteId") } },
+                                onSetStatus = jobsVm::setQuoteStatus,
+                                onShare = jobsVm::shareQuote,
+                                onOpen = jobsVm::openQuote,
+                                onDelete = { jobsVm.deleteQuote(it) { pop() } },
+                                onBack = ::pop,
+                            )
+                        }
+                    }
+                    "business" -> BusinessEditor(
+                        company = jobsVm.companyProfile,
+                        editor = editor,
+                        loadLogo = jobsVm::cachedLogo,
+                        onSave = { draft, logo ->
+                            jobsVm.saveCompany(
+                                draft = draft,
+                                newLogo = (logo as? LogoChange.Replace)?.png,
+                                logoIsPng = true,
+                                removeLogo = logo == LogoChange.Remove,
+                                onSaved = ::pop,
+                            )
+                        },
+                        onBack = ::pop,
+                    )
                     "sign" -> {
                         val job = id?.let { state.job(it) }
                         if (job == null) {
@@ -172,7 +226,7 @@ fun MainScreen(
             topBar = {
                 Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
                     Header(
-                        company = membership.companyName,
+                        company = state.company?.name ?: membership.companyName,
                         subtitle = "${membership.displayName} · ${membership.role.label()}",
                         indicator = { SyncIndicator(state.live, state.sync, onOpenRefused = { showRefused = true }) },
                     )
@@ -216,6 +270,7 @@ fun MainScreen(
                     contentPadding = padding,
                     onCreateInvite = onCreateInvite,
                     onDismissInvite = onDismissInvite,
+                    onOpenBusiness = { push("business:me") },
                     onSignOut = {
                         val unsent = state.sync.waiting + state.sync.refused.sumOf { it.items.size }
                         if (unsent > 0) confirmSignOut = unsent else onSignOut()
