@@ -192,7 +192,7 @@ select is((select count(*)::int from net.http_request_queue where url = 'https:/
   'a job given to a real worker outside seeding queues a push');
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1', true);
-select is((select count(*)::int from public.jobs), 6, 'the worker sees only Diego''s jobs');
+select is((select count(*)::int from public.jobs), 7, 'the worker sees only their own jobs: Diego''s six and the one just given');
 reset role;
 
 -- Codes are single-use, expire, and need an anonymous session --------------------------------
