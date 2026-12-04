@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DESIGN.md: primary and surface. -->
+    <color name="ic_launcher_background">#2A5BB5</color>
+    <color name="splash_background">#F8F9FF</color>
+</resources>

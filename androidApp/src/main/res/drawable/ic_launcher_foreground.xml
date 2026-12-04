@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Clipboard with a check: Material Symbols Rounded "assignment_turned_in" (filled), Apache 2.0.
+     56dp glyph centred in the 108dp adaptive canvas, inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="26" android:translateY="26" android:scaleX="0.0583333" android:scaleY="0.0583333">
+        <group android:translateY="960">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M423-415 323-515q-9-9-21-9t-21 9q-9 9-8.5 21t8.5 21l121 123q9 9 21 9t21-9l235-235q9-9 9-21.5t-9-21.5q-9-9-21.5-9t-21.5 9L423-415ZM180-120q-25 0-42.5-17.5T120-180v-600q0-25 17.5-42.5T180-840h205q5-35 32-57.5t63-22.5q36 0 63 22.5t32 57.5h205q25 0 42.5 17.5T840-780v600q0 25-17.5 42.5T780-120H180Zm324.5-687.5Q515-818 515-832t-10.5-24.5Q494-867 480-867t-24.5 10.5Q445-846 445-832t10.5 24.5Q466-797 480-797t24.5-10.5Z"/>
+        </group>
+    </group>
+</vector>

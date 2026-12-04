@@ -5,11 +5,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import app.kod.field.data.local.AndroidPlatform
 import app.kod.field.push.OpenRequests
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         AndroidPlatform.init(this)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
