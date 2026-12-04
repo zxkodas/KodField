@@ -20,11 +20,12 @@ milestone you're working on.
   the confirmed page. The webhook secret is also in `C:UsersAgustinsecrets`.
 - The map uses the MapLibre Android SDK directly (not maplibre-compose). iOS has map, geocoding and
   push stubs until M8.
-- M6 phone test done on the Moto: upgrade over M5, notification prompt, assigned push (app swiped
-  away, tap opens the job), done push to the owner, geocoding, map pin and card, Navigate,
-  tracking page live over broadcast, new tracking link, share sheet, offline share and map.
-  Not tested: the sign-up confirmation page (step 9), a nonsense address ("Couldn't place"), a
-  status change made offline, and pins shown with a tiny label glitch worth a look.
+- M6 phone test done on the Moto (and checks from the PC): upgrade over M5, notification prompt, assigned
+  push (app swiped away, tap opens the job), done push to the owner, geocoding and the "Couldn't
+  place" message with Set pin, map pin and card, Navigate, tracking page live over broadcast, new
+  tracking link, share sheet, sign-up confirmation page, offline share, offline map, and a status
+  change made offline that synced on reconnect. Only open item: the pin's time label on the map
+  looks garbled (cosmetic).
 - Next: M7.
 - Tested on two devices earlier: a queued change the server refuses, and real airplane mode (emulator).
 
