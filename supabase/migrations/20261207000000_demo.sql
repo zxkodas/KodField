@@ -262,7 +262,7 @@ create function private.demo_quote(
 language plpgsql set search_path = ''
 as $$
 declare
-  quote_id uuid := gen_random_uuid();
+  qid uuid := gen_random_uuid();
   quote_number int;
   subtotal bigint;
   tax bigint;
@@ -271,15 +271,15 @@ begin
     where c.id = company returning c.next_quote_number - 1 into quote_number;
   insert into public.quotes (id, company_id, job_id, number, status, currency, tax_rate_bp, notes, valid_until,
                              subtotal_cents, tax_cents, total_cents)
-    select quote_id, c.id, job, quote_number, quote_status, c.currency, tax_bp, quote_notes, current_date + 15, 0, 0, 0
+    select qid, c.id, job, quote_number, quote_status, c.currency, tax_bp, quote_notes, current_date + 15, 0, 0, 0
     from public.companies c where c.id = company;
   insert into public.quote_items (quote_id, company_id, position, description, quantity, unit_price_cents, amount_cents)
-    select quote_id, company, (e.ord - 1)::int, e.value ->> 0, (e.value ->> 1)::numeric(6, 2),
+    select qid, company, (e.ord - 1)::int, e.value ->> 0, (e.value ->> 1)::numeric(6, 2),
            (e.value ->> 2)::bigint, round((e.value ->> 1)::numeric(6, 2) * (e.value ->> 2)::bigint)::bigint
     from jsonb_array_elements(items) with ordinality as e(value, ord);
-  select coalesce(sum(i.amount_cents), 0) into subtotal from public.quote_items i where i.quote_id = demo_quote.quote_id;
+  select coalesce(sum(i.amount_cents), 0) into subtotal from public.quote_items i where i.quote_id = qid;
   tax := round(subtotal::numeric * tax_bp / 10000)::bigint;
-  update public.quotes q set subtotal_cents = subtotal, tax_cents = tax, total_cents = subtotal + tax where q.id = quote_id;
+  update public.quotes q set subtotal_cents = subtotal, tax_cents = tax, total_cents = subtotal + tax where q.id = qid;
 end
 $$;
 
